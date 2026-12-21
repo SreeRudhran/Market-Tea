@@ -133,15 +133,20 @@ def match_articles_for_sector(
     symbol: str,
     max_items: int = 5,
 ) -> list[NewsArticle]:
-    """Rank and filter articles matching a sector's registry keywords."""
+    """Rank and filter articles matching a sector's registry keywords.
+
+    Uses word-boundary regex matching so short tickers/words like 'hal', 'bel',
+    or 'ev' do not false-match inside unrelated words (e.g., 'below', 'half').
+    """
     meta = INDEX_BY_SYMBOL.get(symbol.upper())
     if not meta:
         return []
     keywords = [kw.lower() for kw in meta.keywords] + [meta.name.lower()]
+    patterns = [re.compile(rf"\b{re.escape(kw)}\b") for kw in keywords]
     scored: list[tuple[int, NewsArticle]] = []
     for art in deduplicate_articles(articles):
         haystack = f"{art.title} {art.snippet}".lower()
-        score = sum(1 for kw in keywords if kw in haystack)
+        score = sum(1 for pat in patterns if pat.search(haystack))
         if score > 0:
             scored.append((score, art))
     scored.sort(key=lambda pair: -pair[0])

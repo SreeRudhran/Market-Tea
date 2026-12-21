@@ -1,4 +1,4 @@
-"""LLM providers behind a common interface (mock, OpenAI, Anthropic).
+"""LLM providers behind a common interface (mock, Gemini, OpenAI, Anthropic).
 
 Default: `LLM_PROVIDER=mock` (deterministic templates built only from
 retrieved headlines + computed numbers — zero API keys needed).
@@ -251,8 +251,69 @@ class AnthropicLLMProvider(LLMProvider):
         return self._fallback.explain_sector(sector_row, benchmark_row, articles)
 
 
+class GeminiLLMProvider(LLMProvider):
+    """Google Gemini REST provider with JSON validation, retry, and mock fallback.
+
+    Uses `gemini-3.5-flash-lite` by default (recommended for structured JSON
+    parsing). Avoids deprecated sampling params (`temperature`, `top_p`, `top_k`).
+    """
+
+    name = "gemini"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        self.api_key = api_key if api_key is not None else settings.gemini_api_key
+        self.model = model or settings.gemini_model
+        self._http_client = http_client
+        self._fallback = MockLLMProvider()
+
+    def explain_sector(
+        self,
+        sector_row: dict[str, Any],
+        benchmark_row: dict[str, Any] | None,
+        articles: list[NewsArticle],
+    ) -> tuple[ExplanationDraft, LLMCallMeta]:
+        if not self.api_key or not articles:
+            return self._fallback.explain_sector(sector_row, benchmark_row, articles)
+
+        prompt = _build_prompt(sector_row, benchmark_row, articles)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        body = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json"},
+        }
+        headers = {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}
+
+        for attempt in range(2):
+            try:
+                if self._http_client is not None:
+                    resp = self._http_client.post(url, headers=headers, json=body)
+                else:
+                    with httpx.Client(timeout=20.0) as client:
+                        resp = client.post(url, headers=headers, json=body)
+                resp.raise_for_status()
+                payload = resp.json()
+                content = payload["candidates"][0]["content"]["parts"][0]["text"]
+                usage = payload.get("usageMetadata", {})
+                tokens = int(usage.get("totalTokenCount", 0))
+                # Conservative estimate for Flash-Lite class models
+                cost = round(tokens * 0.00000015, 6)
+                draft = _parse_draft(content)
+                return draft, LLMCallMeta(self.name, self.model, tokens, cost)
+            except Exception as exc:
+                logger.warning("Gemini attempt %d failed: %s", attempt + 1, exc)
+
+        return self._fallback.explain_sector(sector_row, benchmark_row, articles)
+
+
 def get_llm_provider(name: str | None = None) -> LLMProvider:
     chosen = (name or settings.llm_provider or "mock").strip().lower()
+    if chosen == "gemini":
+        return GeminiLLMProvider()
     if chosen == "openai":
         return OpenAILLMProvider()
     if chosen == "anthropic":

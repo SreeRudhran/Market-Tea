@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     data_provider: str = "sample"
     admin_token: str = ""
     llm_provider: str = "mock"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
     anthropic_api_key: str = ""

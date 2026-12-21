@@ -1,5 +1,8 @@
 """Tests for Phase 3: news RSS parser, citation guardrail, agent workflow, and telemetry API."""
 
+import json
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -8,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from backend.app.agent import run_agent_workflow
 from backend.app.db import Base, get_db
 from backend.app.guardrail import NO_SOURCE_MESSAGE, verify_explanation
-from backend.app.llm import MockLLMProvider
+from backend.app.llm import GeminiLLMProvider, MockLLMProvider
 from backend.app.main import app
 from backend.app.news import (
     NewsArticle,
@@ -177,3 +180,57 @@ def test_agent_last_run_endpoint(client):
     assert body["provider"] == "mock"
     assert body["citation_check_passed"] is True
     assert body["estimated_cost_usd"] == 0.0
+
+
+def test_gemini_provider_valid_json_and_fallback():
+    art = NewsArticle(
+        source="Mint",
+        title="Defence stocks rise on fresh orders",
+        url="https://www.livemint.com/defence-orders",
+        snippet="HAL and BEL led gains.",
+    )
+    sector = {"symbol": "NIFTY_INDIA_DEFENCE", "name": "Nifty India Defence", "pct_change": 1.40, "relative_strength_pp": 2.05}
+    bench = {"symbol": "NIFTY_50", "pct_change": -0.65}
+
+    # Missing key falls back cleanly to mock
+    fb_provider = GeminiLLMProvider(api_key="")
+    fb_draft, fb_meta = fb_provider.explain_sector(sector, bench, [art])
+    assert fb_meta.provider == "mock"
+    assert fb_draft.citations[0].url == art.url
+
+    # Valid mocked Gemini REST response
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["x-goog-api-key"] == "test-key"
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": json.dumps(
+                                        {
+                                            "sector": "Nifty India Defence",
+                                            "headline": art.title,
+                                            "explanation": "Nifty India Defence rose +1.40% (+2.05 pp vs Nifty 50) on new order inflows.",
+                                            "citations": [{"source": "Mint", "url": art.url, "quote_or_snippet": art.snippet}],
+                                            "confidence": "medium",
+                                        }
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "usageMetadata": {"totalTokenCount": 200},
+            },
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    provider = GeminiLLMProvider(api_key="test-key", model="gemini-3.5-flash-lite", http_client=client)
+    draft, meta = provider.explain_sector(sector, bench, [art])
+    assert meta.provider == "gemini"
+    assert meta.model == "gemini-3.5-flash-lite"
+    assert meta.tokens == 200
+    assert draft.citations[0].url == art.url

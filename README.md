@@ -100,7 +100,8 @@ docker compose up --build
 | `OUTLIER_RS_THRESHOLD` | `1.0` | Threshold in pp for `|RS|` outlier flagging |
 | `DATA_PROVIDER` | `sample` | `sample` or `nse` |
 | `ADMIN_TOKEN` | *(empty)* | Optional token protecting `POST /api/reports/run` (`X-Admin-Token`) |
-| `LLM_PROVIDER` | `mock` | `mock`, `openai`, or `anthropic` |
+| `LLM_PROVIDER` | `mock` | `mock`, `gemini`, `openai`, or `anthropic` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | *(empty)* / `gemini-3.5-flash-lite` | Gemini settings when `LLM_PROVIDER=gemini` |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | *(empty)* / `gpt-4o-mini` | OpenAI settings when `LLM_PROVIDER=openai` |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | *(empty)* / `claude-3-5-haiku-latest` | Anthropic settings when `LLM_PROVIDER=anthropic` |
 | `RSS_FEEDS` | *(empty)* | Comma-separated RSS/Atom feed URLs |
