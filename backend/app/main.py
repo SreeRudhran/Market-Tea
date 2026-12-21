@@ -1,0 +1,156 @@
+"""FastAPI application for SectorPulse India (Phase 1 MVP read endpoints)."""
+
+import json
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import desc, select
+from sqlalchemy.orm import Session
+
+from backend.app.config import settings
+from backend.app.db import get_db, init_db
+from backend.app.models import DailyReportRow, IndexCloseRow
+from backend.app.registry import INDICES, get_index
+from backend.app.schemas import (
+    DailyReportOut,
+    HealthOut,
+    HistoryPointOut,
+    IndexHistoryOut,
+    IndexOut,
+    ReportListItemOut,
+)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="SectorPulse India API",
+    version="0.1.0",
+    description=(
+        "End-of-day Indian market sector ranking, relative strength, "
+        "and cited explanation API."
+    ),
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", response_model=HealthOut, tags=["meta"])
+def health() -> HealthOut:
+    return HealthOut(
+        status="ok",
+        app="SectorPulse India",
+        data_provider=settings.data_provider,
+        llm_provider=settings.llm_provider,
+    )
+
+
+@app.get("/api/indices", response_model=list[IndexOut], tags=["indices"])
+def list_indices() -> list[IndexOut]:
+    return [
+        IndexOut(
+            symbol=i.symbol,
+            name=i.name,
+            nse_name=i.nse_name,
+            category=i.category,
+            description=i.description,
+            mf_category=i.mf_category,
+            keywords=list(i.keywords),
+        )
+        for i in INDICES
+    ]
+
+
+@app.get("/api/reports", response_model=list[ReportListItemOut], tags=["reports"])
+def list_reports(
+    limit: int = Query(default=65, ge=1, le=365),
+    db: Session = Depends(get_db),
+) -> list[ReportListItemOut]:
+    rows = db.execute(
+        select(DailyReportRow).order_by(desc(DailyReportRow.trade_date)).limit(limit)
+    ).scalars().all()
+    return [
+        ReportListItemOut(
+            date=r.trade_date,
+            summary=r.summary,
+            source=r.source,
+            is_sample=r.is_sample,
+            is_synthetic=r.is_synthetic,
+        )
+        for r in rows
+    ]
+
+
+@app.get("/api/reports/latest", response_model=DailyReportOut, tags=["reports"])
+def get_latest_report(db: Session = Depends(get_db)) -> DailyReportOut:
+    row = db.execute(
+        select(DailyReportRow).order_by(desc(DailyReportRow.trade_date)).limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No reports available yet. Run `python -m backend.app.seed` to load sample data.",
+        )
+    return DailyReportOut.model_validate(json.loads(row.payload_json))
+
+
+@app.get("/api/reports/{trade_date}", response_model=DailyReportOut, tags=["reports"])
+def get_report_by_date(trade_date: str, db: Session = Depends(get_db)) -> DailyReportOut:
+    row = db.execute(
+        select(DailyReportRow).where(DailyReportRow.trade_date == trade_date)
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No report found for date '{trade_date}'.",
+        )
+    return DailyReportOut.model_validate(json.loads(row.payload_json))
+
+
+@app.get("/api/indices/{symbol}/history", response_model=IndexHistoryOut, tags=["indices"])
+def get_index_history(
+    symbol: str,
+    days: int = Query(default=60, ge=1, le=365),
+    db: Session = Depends(get_db),
+) -> IndexHistoryOut:
+    meta = get_index(symbol)
+    if meta is None:
+        raise HTTPException(status_code=404, detail=f"Unknown index symbol '{symbol}'.")
+
+    rows = db.execute(
+        select(IndexCloseRow)
+        .where(IndexCloseRow.symbol == meta.symbol)
+        .order_by(desc(IndexCloseRow.trade_date))
+        .limit(days)
+    ).scalars().all()
+    rows = list(reversed(rows))
+
+    points = [
+        HistoryPointOut(
+            date=r.trade_date,
+            close=r.close,
+            pct_change=r.pct_change,
+            is_sample=r.is_sample,
+            is_synthetic=r.is_synthetic,
+        )
+        for r in rows
+    ]
+    return IndexHistoryOut(
+        symbol=meta.symbol,
+        name=meta.name,
+        category=meta.category,
+        is_synthetic=any(p.is_synthetic for p in points),
+        points=points,
+    )

@@ -1,0 +1,1 @@
+"""SectorPulse India backend package."""
