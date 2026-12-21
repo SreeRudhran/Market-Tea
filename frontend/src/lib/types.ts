@@ -66,3 +66,65 @@ export interface ReportListItem {
   is_sample: boolean;
   is_synthetic: boolean;
 }
+
+export interface HistoryPoint {
+  date: string;
+  close: number | null;
+  pct_change: number | null;
+  is_sample: boolean;
+  is_synthetic: boolean;
+}
+
+export interface IndexHistory {
+  symbol: string;
+  name: string;
+  category: "broad" | "sector";
+  is_synthetic: boolean;
+  points: HistoryPoint[];
+}
+
+export interface BacktestPoint {
+  date: string;
+  strategy: number;
+  benchmark: number;
+}
+
+export interface BacktestResult {
+  strategy: string;
+  days_analyzed: number;
+  lookback_days: number;
+  rebalance_every_days: number;
+  cost_bps: number;
+  total_return_pct: number;
+  benchmark_return_pct: number;
+  cagr_pct: number;
+  benchmark_cagr_pct: number;
+  max_drawdown_pct: number;
+  benchmark_max_drawdown_pct: number;
+  weekly_win_rate_pct: number;
+  rebalances: number;
+  is_synthetic: boolean;
+  equity_curve: BacktestPoint[];
+  caveats: string[];
+}
+
+export interface EvalResults {
+  evaluated_at: string;
+  provider: string;
+  model: string;
+  cases_count: number;
+  ranking_exact_match_pct: number;
+  outlier_precision_pct: number;
+  outlier_recall_pct: number;
+  citation_validity_pct: number;
+  unsupported_claim_rate_pct: number;
+  avg_latency_ms: number;
+  estimated_cost_usd_per_report: number;
+  totals: {
+    explanations_checked: number;
+    citations_checked: number;
+    valid_citations: number;
+    unsupported_claims: number;
+  };
+  note: string;
+}

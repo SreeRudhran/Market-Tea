@@ -1,0 +1,215 @@
+[
+  {
+    "id": "case-01-verified-sample",
+    "trade_date": "2026-12-21",
+    "nifty50_pct": -0.65,
+    "sectors": [
+      {"symbol": "NIFTY_INDIA_DEFENCE", "pct_change": 1.40},
+      {"symbol": "NIFTY_IT", "pct_change": 0.15},
+      {"symbol": "NIFTY_PHARMA", "pct_change": -1.47},
+      {"symbol": "NIFTY_PSU_BANK", "pct_change": -4.30}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "PSU bank stocks fall on bond yield pressure",
+        "url": "https://eval.example/psu-bank-1",
+        "snippet": "Public sector banks saw selling pressure."
+      }
+    ],
+    "expected_ranking": ["NIFTY_INDIA_DEFENCE", "NIFTY_IT", "NIFTY_PHARMA", "NIFTY_PSU_BANK"],
+    "expected_outliers": ["NIFTY_INDIA_DEFENCE", "NIFTY_IT", "NIFTY_PHARMA", "NIFTY_PSU_BANK"]
+  },
+  {
+    "id": "case-02-it-lead-missing-bank",
+    "trade_date": "2026-12-18",
+    "nifty50_pct": 0.40,
+    "sectors": [
+      {"symbol": "NIFTY_IT", "pct_change": 2.10},
+      {"symbol": "NIFTY_AUTO", "pct_change": 0.50},
+      {"symbol": "NIFTY_FMCG", "pct_change": -0.90},
+      {"symbol": "NIFTY_BANK", "pct_change": null}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Nifty IT gains on strong US deal pipeline",
+        "url": "https://eval.example/it-deals-2",
+        "snippet": "TCS and Infosys advanced on deal wins."
+      }
+    ],
+    "expected_ranking": ["NIFTY_IT", "NIFTY_AUTO", "NIFTY_FMCG", "NIFTY_BANK"],
+    "expected_outliers": ["NIFTY_IT", "NIFTY_AUTO", "NIFTY_FMCG"]
+  },
+  {
+    "id": "case-03-pharma-spike",
+    "trade_date": "2026-12-17",
+    "nifty50_pct": -0.20,
+    "sectors": [
+      {"symbol": "NIFTY_PHARMA", "pct_change": 1.85},
+      {"symbol": "NIFTY_METAL", "pct_change": 0.10},
+      {"symbol": "NIFTY_ENERGY", "pct_change": -0.35},
+      {"symbol": "NIFTY_REALTY", "pct_change": -1.70}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Pharma stocks climb on USFDA clearance",
+        "url": "https://eval.example/pharma-3",
+        "snippet": "Sun Pharma and Cipla led gains."
+      }
+    ],
+    "expected_ranking": ["NIFTY_PHARMA", "NIFTY_METAL", "NIFTY_ENERGY", "NIFTY_REALTY"],
+    "expected_outliers": ["NIFTY_PHARMA", "NIFTY_METAL", "NIFTY_ENERGY", "NIFTY_REALTY"]
+  },
+  {
+    "id": "case-04-no-news-day",
+    "trade_date": "2026-12-16",
+    "nifty50_pct": 0.10,
+    "sectors": [
+      {"symbol": "NIFTY_AUTO", "pct_change": 1.50},
+      {"symbol": "NIFTY_FMCG", "pct_change": 0.25},
+      {"symbol": "NIFTY_MEDIA", "pct_change": -1.25}
+    ],
+    "articles": [],
+    "expected_ranking": ["NIFTY_AUTO", "NIFTY_FMCG", "NIFTY_MEDIA"],
+    "expected_outliers": ["NIFTY_AUTO", "NIFTY_FMCG", "NIFTY_MEDIA"]
+  },
+  {
+    "id": "case-05-metals-selloff",
+    "trade_date": "2026-12-15",
+    "nifty50_pct": -0.50,
+    "sectors": [
+      {"symbol": "NIFTY_FMCG", "pct_change": 0.90},
+      {"symbol": "NIFTY_HEALTHCARE", "pct_change": 0.40},
+      {"symbol": "NIFTY_OIL_GAS", "pct_change": -0.30},
+      {"symbol": "NIFTY_METAL", "pct_change": -3.10}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Tata Steel and Hindalco drop on weak global steel demand",
+        "url": "https://eval.example/metals-5",
+        "snippet": "Metal stocks lagged the benchmark."
+      }
+    ],
+    "expected_ranking": ["NIFTY_FMCG", "NIFTY_HEALTHCARE", "NIFTY_OIL_GAS", "NIFTY_METAL"],
+    "expected_outliers": ["NIFTY_FMCG", "NIFTY_HEALTHCARE", "NIFTY_OIL_GAS", "NIFTY_METAL"]
+  },
+  {
+    "id": "case-06-broad-rally",
+    "trade_date": "2026-12-14",
+    "nifty50_pct": 1.10,
+    "sectors": [
+      {"symbol": "NIFTY_REALTY", "pct_change": 3.40},
+      {"symbol": "NIFTY_INFRA", "pct_change": 1.80},
+      {"symbol": "NIFTY_BANK", "pct_change": 1.25},
+      {"symbol": "NIFTY_CHEMICALS", "pct_change": 0.70},
+      {"symbol": "NIFTY_CEMENT", "pct_change": 0.50},
+      {"symbol": "NIFTY_FMCG", "pct_change": -0.40},
+      {"symbol": "NIFTY_IT", "pct_change": -0.80}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Real estate developers rally on strong housing demand",
+        "url": "https://eval.example/realty-6",
+        "snippet": "DLF and Godrej Properties gained."
+      }
+    ],
+    "expected_ranking": [
+      "NIFTY_REALTY",
+      "NIFTY_INFRA",
+      "NIFTY_BANK",
+      "NIFTY_CHEMICALS",
+      "NIFTY_CEMENT",
+      "NIFTY_FMCG",
+      "NIFTY_IT"
+    ],
+    "expected_outliers": ["NIFTY_REALTY", "NIFTY_INFRA", "NIFTY_BANK", "NIFTY_CEMENT", "NIFTY_FMCG", "NIFTY_IT"]
+  },
+  {
+    "id": "case-07-energy-rebound",
+    "trade_date": "2026-12-11",
+    "nifty50_pct": 0.00,
+    "sectors": [
+      {"symbol": "NIFTY_ENERGY", "pct_change": 2.00},
+      {"symbol": "NIFTY_OIL_GAS", "pct_change": 1.40},
+      {"symbol": "NIFTY_COMMODITIES", "pct_change": 0.30},
+      {"symbol": "NIFTY_MEDIA", "pct_change": -1.50}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Power and energy stocks rise as NTPC gains",
+        "url": "https://eval.example/energy-7",
+        "snippet": "Renewable and power demand lifted Nifty Energy."
+      }
+    ],
+    "expected_ranking": ["NIFTY_ENERGY", "NIFTY_OIL_GAS", "NIFTY_COMMODITIES", "NIFTY_MEDIA"],
+    "expected_outliers": ["NIFTY_ENERGY", "NIFTY_OIL_GAS", "NIFTY_COMMODITIES", "NIFTY_MEDIA"]
+  },
+  {
+    "id": "case-08-private-bank-drag",
+    "trade_date": "2026-12-10",
+    "nifty50_pct": -0.30,
+    "sectors": [
+      {"symbol": "NIFTY_DEFENCE_SKIP", "pct_change": null},
+      {"symbol": "NIFTY_FMCG", "pct_change": 0.80},
+      {"symbol": "NIFTY_PHARMA", "pct_change": 0.20},
+      {"symbol": "NIFTY_PVT_BANK", "pct_change": -1.90}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Private bank index slips on HDFC Bank pressure",
+        "url": "https://eval.example/pvt-bank-8",
+        "snippet": "ICICI Bank and Kotak also edged lower."
+      }
+    ],
+    "expected_ranking": ["NIFTY_FMCG", "NIFTY_PHARMA", "NIFTY_PVT_BANK", "NIFTY_DEFENCE_SKIP"],
+    "expected_outliers": ["NIFTY_FMCG", "NIFTY_PHARMA", "NIFTY_PVT_BANK"]
+  },
+  {
+    "id": "case-09-consumer-durables",
+    "trade_date": "2026-12-09",
+    "nifty50_pct": 0.55,
+    "sectors": [
+      {"symbol": "NIFTY_CONSR_DURBL", "pct_change": 2.40},
+      {"symbol": "NIFTY_AUTO", "pct_change": 1.10},
+      {"symbol": "NIFTY_CEMENT", "pct_change": -0.10},
+      {"symbol": "NIFTY_PSU_BANK", "pct_change": -0.80}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "Titan and Dixon push consumer durables higher",
+        "url": "https://eval.example/durables-9",
+        "snippet": "Festive electronics demand boosted stocks."
+      }
+    ],
+    "expected_ranking": ["NIFTY_CONSR_DURBL", "NIFTY_AUTO", "NIFTY_CEMENT", "NIFTY_PSU_BANK"],
+    "expected_outliers": ["NIFTY_CONSR_DURBL", "NIFTY_AUTO", "NIFTY_PSU_BANK"]
+  },
+  {
+    "id": "case-10-defence-cement",
+    "trade_date": "2026-12-08",
+    "nifty50_pct": -0.10,
+    "sectors": [
+      {"symbol": "NIFTY_INDIA_DEFENCE", "pct_change": 1.95},
+      {"symbol": "NIFTY_CEMENT", "pct_change": 1.20},
+      {"symbol": "NIFTY_IT", "pct_change": -0.20},
+      {"symbol": "NIFTY_CHEMICALS", "pct_change": -1.60}
+    ],
+    "articles": [
+      {
+        "source": "Eval Fixture",
+        "title": "HAL and BEL extend gains on defence export optimism",
+        "url": "https://eval.example/defence-10",
+        "snippet": "Order book visibility remained strong."
+      }
+    ],
+    "expected_ranking": ["NIFTY_INDIA_DEFENCE", "NIFTY_CEMENT", "NIFTY_IT", "NIFTY_CHEMICALS"],
+    "expected_outliers": ["NIFTY_INDIA_DEFENCE", "NIFTY_CEMENT", "NIFTY_IT", "NIFTY_CHEMICALS"]
+  }
+]

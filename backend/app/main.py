@@ -9,7 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
-from backend.app.config import settings
+from backend.app.backtest import run_backtest_from_db
+from backend.app.config import REPO_ROOT, settings
 from backend.app.db import get_db, init_db
 from backend.app.models import AgentRunRow, DailyReportRow, IndexCloseRow
 from backend.app.pipeline import run_daily_pipeline
@@ -17,6 +18,7 @@ from backend.app.registry import INDICES, get_index
 from backend.app.scheduler import start_scheduler
 from backend.app.schemas import (
     AgentRunOut,
+    BacktestOut,
     DailyReportOut,
     HealthOut,
     HistoryPointOut,
@@ -194,6 +196,33 @@ def get_last_agent_run(db: Session = Depends(get_db)) -> AgentRunOut:
         outliers_explained=row.outliers_explained,
         articles_retrieved=row.articles_retrieved,
     )
+
+
+@app.get("/api/backtest", response_model=BacktestOut, tags=["backtest"])
+def get_backtest(
+    strategy: str = Query(default="top3_weekly", pattern="^top3_weekly$"),
+    days: int = Query(default=60, ge=10, le=365),
+    lookback: int = Query(default=20, ge=2, le=60),
+    cost_bps: float = Query(default=10.0, ge=0.0, le=200.0),
+    db: Session = Depends(get_db),
+) -> BacktestOut:
+    _ = strategy
+    try:
+        res = run_backtest_from_db(db=db, days=days, lookback_days=lookback, cost_bps=cost_bps)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return BacktestOut.model_validate(res.to_dict())
+
+
+@app.get("/api/evals/latest", tags=["evals"])
+def get_latest_evals() -> dict:
+    results_path = REPO_ROOT / "evals" / "results.json"
+    if not results_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="No evaluation results yet. Run `python -m evals.run` first.",
+        )
+    return json.loads(results_path.read_text(encoding="utf-8"))
 
 
 @app.get("/api/indices/{symbol}/history", response_model=IndexHistoryOut, tags=["indices"])

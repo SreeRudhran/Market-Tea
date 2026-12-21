@@ -1,4 +1,4 @@
-import type { DailyReport, ReportListItem } from "./types";
+import type { BacktestResult, DailyReport, EvalResults, IndexHistory, ReportListItem } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -27,6 +27,37 @@ export async function fetchReportByDate(date: string): Promise<DailyReport> {
   const res = await fetch(`${API_BASE}/api/reports/${encodeURIComponent(date)}`, {
     cache: "no-store",
   });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchIndexHistory(symbol: string, days = 60): Promise<IndexHistory> {
+  const res = await fetch(`${API_BASE}/api/indices/${encodeURIComponent(symbol)}/history?days=${days}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchBacktest(days = 60, lookback = 20): Promise<BacktestResult> {
+  const res = await fetch(`${API_BASE}/api/backtest?strategy=top3_weekly&days=${days}&lookback=${lookback}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchLatestEvals(): Promise<EvalResults> {
+  const res = await fetch(`${API_BASE}/api/evals/latest`, { cache: "no-store" });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || `API error (${res.status})`);

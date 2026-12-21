@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check, Copy, AlertTriangle, ExternalLink, ShieldCheck, ShieldAlert } from "lucide-react";
 import type { DailyReport } from "@/lib/types";
 import { fmtPct, fmtPp } from "@/lib/api";
@@ -166,7 +167,14 @@ export function ReportView({ report }: { report: DailyReport }) {
                   <td className="px-4 py-2.5 font-mono text-xs text-zinc-500">
                     {r.rank ?? "-"}
                   </td>
-                  <td className="px-4 py-2.5 font-medium">{r.name}</td>
+                  <td className="px-4 py-2.5 font-medium">
+                    <Link
+                      href={`/sectors/${r.symbol}`}
+                      className="hover:underline underline-offset-2"
+                    >
+                      {r.name}
+                    </Link>
+                  </td>
                   <td className="px-4 py-2.5 text-right font-mono text-xs text-zinc-600 dark:text-zinc-300">
                     {r.close !== null ? r.close.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "—"}
                   </td>

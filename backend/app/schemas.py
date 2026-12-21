@@ -131,6 +131,31 @@ class AgentRunOut(BaseModel):
     articles_retrieved: int
 
 
+class BacktestPointOut(BaseModel):
+    date: str
+    strategy: float
+    benchmark: float
+
+
+class BacktestOut(BaseModel):
+    strategy: str
+    days_analyzed: int
+    lookback_days: int
+    rebalance_every_days: int
+    cost_bps: float
+    total_return_pct: float
+    benchmark_return_pct: float
+    cagr_pct: float
+    benchmark_cagr_pct: float
+    max_drawdown_pct: float
+    benchmark_max_drawdown_pct: float
+    weekly_win_rate_pct: float
+    rebalances: int
+    is_synthetic: bool
+    equity_curve: list[BacktestPointOut]
+    caveats: list[str]
+
+
 class HealthOut(BaseModel):
     status: str = "ok"
     app: str = "Market Tea"

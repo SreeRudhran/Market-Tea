@@ -1,0 +1,102 @@
+{
+  "evaluated_at": "2026-12-21T12:27:30.413091+00:00",
+  "provider": "mock",
+  "model": "deterministic-template-v1",
+  "cases_count": 10,
+  "ranking_exact_match_pct": 100.0,
+  "outlier_precision_pct": 97.44,
+  "outlier_recall_pct": 100.0,
+  "citation_validity_pct": 100.0,
+  "unsupported_claim_rate_pct": 0.0,
+  "avg_latency_ms": 0.71,
+  "estimated_cost_usd_per_report": 0.0,
+  "totals": {
+    "explanations_checked": 39,
+    "citations_checked": 9,
+    "valid_citations": 9,
+    "unsupported_claims": 0
+  },
+  "note": "Measured on synthetic labelled fixture evals/dataset.json. Re-run `python -m evals.run` after changing prompts, guardrails, or LLM provider.",
+  "cases": [
+    {
+      "id": "case-01-verified-sample",
+      "ranking_exact_match": true,
+      "outlier_tp": 4,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-02-it-lead-missing-bank",
+      "ranking_exact_match": true,
+      "outlier_tp": 3,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-03-pharma-spike",
+      "ranking_exact_match": true,
+      "outlier_tp": 4,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-04-no-news-day",
+      "ranking_exact_match": true,
+      "outlier_tp": 3,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-05-metals-selloff",
+      "ranking_exact_match": true,
+      "outlier_tp": 4,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-06-broad-rally",
+      "ranking_exact_match": true,
+      "outlier_tp": 6,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-07-energy-rebound",
+      "ranking_exact_match": true,
+      "outlier_tp": 4,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-08-private-bank-drag",
+      "ranking_exact_match": true,
+      "outlier_tp": 3,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-09-consumer-durables",
+      "ranking_exact_match": true,
+      "outlier_tp": 3,
+      "outlier_fp": 1,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    },
+    {
+      "id": "case-10-defence-cement",
+      "ranking_exact_match": true,
+      "outlier_tp": 4,
+      "outlier_fp": 0,
+      "outlier_fn": 0,
+      "guardrail_passed": true
+    }
+  ]
+}
