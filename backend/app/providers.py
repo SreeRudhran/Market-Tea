@@ -21,7 +21,7 @@ import logging
 import time
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -50,7 +50,7 @@ class IndexClose:
 
     def __post_init__(self) -> None:
         if not self.fetched_at:
-            self.fetched_at = datetime.now(timezone.utc).isoformat()
+            self.fetched_at = datetime.now(UTC).isoformat()
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -321,7 +321,7 @@ class NSEProvider(IndexDataProvider):
             fb = self.fallback.get_daily_closes(trade_date)
             return ProviderFetchResult(
                 closes=fb.closes,
-                provider_used=f"sample_fallback_from_nse",
+                provider_used="sample_fallback_from_nse",
                 used_fallback=True,
                 message=f"NSE unavailable ({type(exc).__name__}); fell back to sample data.",
             )
