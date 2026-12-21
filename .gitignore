@@ -27,3 +27,6 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local NSE response cache
+.cache/

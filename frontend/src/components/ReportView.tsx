@@ -424,61 +424,82 @@ export function ReportView({ report }: { report: DailyReport }) {
             <span className="font-mono text-xs text-ink">RSS_FEEDS</span> configured to attach
             cited same-day sources.
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {report.explanations.map((exp) => (
-              <article
-                key={exp.symbol}
-                className="flex flex-col justify-between rounded-xl border border-line bg-canvas p-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
-                      {exp.sector}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                        exp.citation_check_passed
-                          ? "bg-market-up/10 text-market-up"
-                          : "bg-accent-amber/15 text-[#8a5b14] dark:text-accent-amber"
-                      }`}
-                    >
-                      {exp.citation_check_passed ? (
-                        <ShieldCheck className="h-3 w-3" />
-                      ) : (
-                        <ShieldAlert className="h-3 w-3" />
-                      )}
-                      {exp.confidence}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-body">{exp.explanation}</p>
-                  {exp.guardrail_note && (
-                    <p className="mt-2 text-xs text-[#8a5b14] dark:text-accent-amber">
-                      {exp.guardrail_note}
-                    </p>
-                  )}
-                </div>
+        ) : (() => {
+          const cited = report.explanations.filter((e) => e.citations.length > 0);
+          const uncited = report.explanations.filter((e) => e.citations.length === 0);
+          const cleanText = (txt: string) =>
+            txt.replace(/\s*\(https?:\/\/[^\s)]+\)/g, "").replace(/\s+https?:\/\/\S+/g, "").trim();
 
-                {exp.citations.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-line-soft pt-3">
-                    {exp.citations.map((c, idx) => (
-                      <a
-                        key={`${c.url}-${idx}`}
-                        href={c.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-ink-body transition hover:border-accent hover:text-accent"
-                      >
-                        <span>{c.source}</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
+          return (
+            <div className="space-y-4">
+              {cited.length > 0 && (
+                <div className={`grid grid-cols-1 gap-4 ${cited.length > 1 ? "md:grid-cols-2" : ""}`}>
+                  {cited.map((exp) => (
+                    <article
+                      key={exp.symbol}
+                      className="flex flex-col justify-between rounded-xl border border-line bg-canvas p-5"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                            {exp.sector}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                              exp.citation_check_passed
+                                ? "bg-market-up/10 text-market-up"
+                                : "bg-accent-amber/15 text-[#8a5b14] dark:text-accent-amber"
+                            }`}
+                          >
+                            {exp.citation_check_passed ? (
+                              <ShieldCheck className="h-3 w-3" />
+                            ) : (
+                              <ShieldAlert className="h-3 w-3" />
+                            )}
+                            {exp.confidence}
+                          </span>
+                        </div>
+                        <p className="mt-2.5 text-sm leading-relaxed text-ink-body">
+                          {cleanText(exp.explanation)}
+                        </p>
+                        {exp.guardrail_note && (
+                          <p className="mt-2 text-xs text-[#8a5b14] dark:text-accent-amber">
+                            {exp.guardrail_note}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap gap-2 border-t border-line-soft pt-3">
+                        {exp.citations.map((c, idx) => (
+                          <a
+                            key={`${c.url}-${idx}`}
+                            href={c.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-ink-body transition hover:border-accent hover:text-accent"
+                          >
+                            <span>{c.source}</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ))}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {uncited.length > 0 && (
+                <p className="rounded-lg border border-line-soft bg-surface-soft/60 px-4 py-2.5 text-xs text-ink-muted">
+                  No reliable same-day news source found for:{" "}
+                  <span className="font-medium text-ink-body">
+                    {uncited.map((e) => e.sector).join(", ")}
+                  </span>
+                  . (Market Tea omits uncited explanations instead of guessing.)
+                </p>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* Mutual-fund lens */}
