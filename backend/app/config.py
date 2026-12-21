@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = f"sqlite:///{(REPO_ROOT / 'sectorpulse.db').as_posix()}"
+    database_url: str = f"sqlite:///{(REPO_ROOT / 'market_tea.db').as_posix()}"
     cors_origins: str = "http://localhost:3000"
     outlier_rs_threshold: float = 1.0
     data_provider: str = "sample"

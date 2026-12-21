@@ -15,7 +15,7 @@ from backend.app.models import DailyReportRow, IndexCloseRow
 
 @pytest.fixture()
 def client(tmp_path):
-    db_file = tmp_path / "test_sectorpulse.db"
+    db_file = tmp_path / "test_market_tea.db"
     engine = create_engine(
         f"sqlite:///{db_file.as_posix()}",
         connect_args={"check_same_thread": False},

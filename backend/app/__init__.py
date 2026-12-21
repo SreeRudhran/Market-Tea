@@ -1,1 +1,1 @@
-"""SectorPulse India backend package."""
+"""Market Tea backend package — Daily market gossip, but with sources."""

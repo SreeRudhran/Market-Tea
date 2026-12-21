@@ -104,6 +104,6 @@ class IndexHistoryOut(BaseModel):
 
 class HealthOut(BaseModel):
     status: str = "ok"
-    app: str = "SectorPulse India"
+    app: str = "Market Tea"
     data_provider: str
     llm_provider: str

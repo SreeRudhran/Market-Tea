@@ -1,4 +1,4 @@
-"""FastAPI application for SectorPulse India (Phase 1 MVP read endpoints)."""
+"""FastAPI application for Market Tea (Phase 1 MVP read endpoints)."""
 
 import json
 from contextlib import asynccontextmanager
@@ -29,12 +29,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="SectorPulse India API",
+    title="Market Tea API",
     version="0.1.0",
-    description=(
-        "End-of-day Indian market sector ranking, relative strength, "
-        "and cited explanation API."
-    ),
+    description="Daily market gossip, but with sources. End-of-day Indian market sector ranking and cited explanations.",
     lifespan=lifespan,
 )
 
@@ -51,7 +48,7 @@ app.add_middleware(
 def health() -> HealthOut:
     return HealthOut(
         status="ok",
-        app="SectorPulse India",
+        app="Market Tea",
         data_provider=settings.data_provider,
         llm_provider=settings.llm_provider,
     )

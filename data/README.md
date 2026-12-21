@@ -1,6 +1,6 @@
 # Data Directory
 
-This folder contains the bundled offline datasets for **SectorPulse India**.
+This folder contains the bundled offline datasets for **Market Tea** (`market-tea`) — *Daily market gossip, but with sources*.
 
 ## `sample_2026-12-21.csv`
 Verified sample snapshot for **Monday, 21 Dec 2026**.

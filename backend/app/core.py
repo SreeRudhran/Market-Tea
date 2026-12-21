@@ -1,4 +1,4 @@
-"""Pure, deterministic core calculation functions for SectorPulse India.
+"""Pure, deterministic core calculation functions for Market Tea.
 
 No database or network I/O here so every formula is easy to read and unit-test.
 """

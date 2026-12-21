@@ -34,7 +34,7 @@ export function Navbar() {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
           <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span>SectorPulse India</span>
+          <span>Market Tea</span>
         </Link>
 
         <nav className="flex items-center gap-1 sm:gap-2">
