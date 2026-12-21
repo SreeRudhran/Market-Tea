@@ -8,9 +8,17 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from backend.app.config import settings
 
 
+def _normalize_db_url(url: str) -> str:
+    # Render/Supabase occasionally supply legacy `postgres://` URLs; SQLAlchemy 2.x requires `postgresql://`.
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql://", 1)
+    return url
+
+
 def _make_engine(url: str):
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    return create_engine(url, connect_args=connect_args, future=True)
+    norm_url = _normalize_db_url(url)
+    connect_args = {"check_same_thread": False} if norm_url.startswith("sqlite") else {}
+    return create_engine(norm_url, connect_args=connect_args, pool_pre_ping=True, future=True)
 
 
 engine = _make_engine(settings.database_url)

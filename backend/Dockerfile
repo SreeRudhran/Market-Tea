@@ -10,6 +10,7 @@ COPY data ./data
 COPY evals ./evals
 COPY pyproject.toml ./pyproject.toml
 
+ENV PORT=8000
 EXPOSE 8000
 
-CMD ["sh", "-c", "python -m backend.app.seed && python -m evals.run && uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "python -m evals.run && uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
