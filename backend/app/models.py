@@ -41,3 +41,20 @@ class DailyReportRow(Base):
     is_sample: Mapped[bool] = mapped_column(Boolean, default=True)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class AgentRunRow(Base):
+    __tablename__ = "agent_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    trade_date: Mapped[str] = mapped_column(String(10), index=True)
+    provider: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(80))
+    engine: Mapped[str] = mapped_column(String(40), default="sequential")  # langgraph | sequential
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    tokens: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    citation_check_passed: Mapped[bool] = mapped_column(Boolean, default=True)
+    outliers_explained: Mapped[int] = mapped_column(Integer, default=0)
+    articles_retrieved: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

@@ -9,10 +9,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.agent import run_agent_workflow
 from backend.app.config import settings
-from backend.app.core import build_report_dict
 from backend.app.messaging import SendResult, TelegramSender
-from backend.app.models import DailyReportRow, IndexCloseRow
+from backend.app.models import AgentRunRow, DailyReportRow, IndexCloseRow
 from backend.app.providers import IndexDataProvider, get_provider
 
 
@@ -24,6 +24,7 @@ class PipelineRunResult:
     message: str
     report: dict[str, Any]
     telegram: SendResult | None = None
+    telemetry: dict[str, Any] | None = None
 
 
 def run_daily_pipeline(
@@ -34,47 +35,45 @@ def run_daily_pipeline(
     send_telegram: bool = False,
     telegram_sender: TelegramSender | None = None,
 ) -> PipelineRunResult:
-    """Fetch closes, persist to DB, generate ranked report, and optionally notify."""
+    """Run the 6-node agent workflow, persist closes/report/telemetry, and optionally notify."""
     active_provider = provider or get_provider(provider_name)
-    fetch_res = active_provider.get_daily_closes(trade_date)
+    state = run_agent_workflow(
+        trade_date=trade_date,
+        index_provider=active_provider,
+        rs_threshold=settings.outlier_rs_threshold,
+    )
 
-    raw_rows: list[dict[str, Any]] = []
-    for c in fetch_res.closes:
+    for c in state.get("raw_rows", []):
         existing = db.execute(
             select(IndexCloseRow).where(
-                IndexCloseRow.trade_date == c.date,
-                IndexCloseRow.symbol == c.symbol,
+                IndexCloseRow.trade_date == c["date"],
+                IndexCloseRow.symbol == c["symbol"],
             )
         ).scalar_one_or_none()
         if existing:
-            existing.close = c.close
-            existing.prev_close = c.prev_close
-            existing.pct_change = c.pct_change
-            existing.status = c.status
-            existing.source = c.source
-            existing.is_sample = c.is_sample
-            existing.is_synthetic = c.is_synthetic
+            existing.close = c["close"]
+            existing.prev_close = c["prev_close"]
+            existing.pct_change = c["pct_change"]
+            existing.status = c["status"]
+            existing.source = c["source"]
+            existing.is_sample = c["is_sample"]
+            existing.is_synthetic = c["is_synthetic"]
         else:
             db.add(
                 IndexCloseRow(
-                    trade_date=c.date,
-                    symbol=c.symbol,
-                    close=c.close,
-                    prev_close=c.prev_close,
-                    pct_change=c.pct_change,
-                    status=c.status,
-                    source=c.source,
-                    is_sample=c.is_sample,
-                    is_synthetic=c.is_synthetic,
+                    trade_date=c["date"],
+                    symbol=c["symbol"],
+                    close=c["close"],
+                    prev_close=c["prev_close"],
+                    pct_change=c["pct_change"],
+                    status=c["status"],
+                    source=c["source"],
+                    is_sample=c["is_sample"],
+                    is_synthetic=c["is_synthetic"],
                 )
             )
-        raw_rows.append(c.to_dict())
 
-    report = build_report_dict(
-        trade_date=trade_date,
-        raw_rows=raw_rows,
-        rs_threshold=settings.outlier_rs_threshold,
-    )
+    report = state["report"]
     payload_json = json.dumps(report)
 
     existing_report = db.execute(
@@ -99,6 +98,22 @@ def run_daily_pipeline(
                 is_synthetic=report["is_synthetic"],
             )
         )
+
+    telemetry = state.get("telemetry", {})
+    db.add(
+        AgentRunRow(
+            trade_date=trade_date,
+            provider=telemetry.get("provider", "mock"),
+            model=telemetry.get("model", "deterministic-template-v1"),
+            engine=telemetry.get("engine", "sequential"),
+            duration_ms=telemetry.get("duration_ms", 0.0),
+            tokens=telemetry.get("tokens", 0),
+            estimated_cost_usd=telemetry.get("estimated_cost_usd", 0.0),
+            citation_check_passed=telemetry.get("citation_check_passed", True),
+            outliers_explained=telemetry.get("outliers_explained", 0),
+            articles_retrieved=telemetry.get("articles_retrieved", 0),
+        )
+    )
     db.commit()
 
     tg_result: SendResult | None = None
@@ -108,9 +123,10 @@ def run_daily_pipeline(
 
     return PipelineRunResult(
         trade_date=trade_date,
-        provider_used=fetch_res.provider_used,
-        used_fallback=fetch_res.used_fallback,
-        message=fetch_res.message,
+        provider_used=state.get("provider_used", active_provider.name),
+        used_fallback=bool(state.get("used_fallback", False)),
+        message=state.get("provider_message", ""),
         report=report,
         telegram=tg_result,
+        telemetry=telemetry,
     )

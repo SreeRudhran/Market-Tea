@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.db import get_db, init_db
-from backend.app.models import DailyReportRow, IndexCloseRow
+from backend.app.models import AgentRunRow, DailyReportRow, IndexCloseRow
 from backend.app.pipeline import run_daily_pipeline
 from backend.app.registry import INDICES, get_index
 from backend.app.scheduler import start_scheduler
 from backend.app.schemas import (
+    AgentRunOut,
     DailyReportOut,
     HealthOut,
     HistoryPointOut,
@@ -168,6 +169,30 @@ def trigger_report_run(
         message=res.message,
         telegram=tg_out,
         report=DailyReportOut.model_validate(res.report),
+    )
+
+
+@app.get("/api/agent/last-run", response_model=AgentRunOut, tags=["agent"])
+def get_last_agent_run(db: Session = Depends(get_db)) -> AgentRunOut:
+    row = db.execute(
+        select(AgentRunRow).order_by(desc(AgentRunRow.id)).limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No agent runs recorded yet. Trigger POST /api/reports/run first.",
+        )
+    return AgentRunOut(
+        trade_date=row.trade_date,
+        provider=row.provider,
+        model=row.model,
+        engine=row.engine,
+        duration_ms=row.duration_ms,
+        tokens=row.tokens,
+        estimated_cost_usd=row.estimated_cost_usd,
+        citation_check_passed=row.citation_check_passed,
+        outliers_explained=row.outliers_explained,
+        articles_retrieved=row.articles_retrieved,
     )
 
 

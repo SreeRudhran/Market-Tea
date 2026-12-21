@@ -47,6 +47,7 @@ class ExplanationOut(BaseModel):
     citations: list[CitationOut] = Field(default_factory=list)
     confidence: Literal["high", "medium", "low"] = "low"
     citation_check_passed: bool = True
+    guardrail_note: str = ""
 
 
 class MutualFundLensOut(BaseModel):
@@ -115,6 +116,19 @@ class RunPipelineOut(BaseModel):
     message: str
     telegram: SendResultOut | None = None
     report: DailyReportOut
+
+
+class AgentRunOut(BaseModel):
+    trade_date: str
+    provider: str
+    model: str
+    engine: str
+    duration_ms: float
+    tokens: int
+    estimated_cost_usd: float
+    citation_check_passed: bool
+    outliers_explained: int
+    articles_retrieved: int
 
 
 class HealthOut(BaseModel):

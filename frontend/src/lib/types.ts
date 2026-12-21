@@ -30,6 +30,7 @@ export interface Explanation {
   citations: Citation[];
   confidence: "high" | "medium" | "low";
   citation_check_passed: boolean;
+  guardrail_note?: string;
 }
 
 export interface MutualFundLens {

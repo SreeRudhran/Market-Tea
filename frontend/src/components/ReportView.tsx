@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, AlertTriangle } from "lucide-react";
+import { Check, Copy, AlertTriangle, ExternalLink, ShieldCheck, ShieldAlert } from "lucide-react";
 import type { DailyReport } from "@/lib/types";
 import { fmtPct, fmtPp } from "@/lib/api";
 import { SectorChart } from "./SectorChart";
@@ -190,6 +190,77 @@ export function ReportView({ report }: { report: DailyReport }) {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* Cited Explanations */}
+      <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Why sectors moved (cited sources)</h2>
+          <span className="text-xs text-zinc-500">Guardrail verified</span>
+        </div>
+
+        {report.explanations.length === 0 ? (
+          <p className="text-sm text-zinc-500">
+            No outlier explanations generated yet. Run the pipeline via POST /api/reports/run
+            with RSS feeds configured to fetch cited same-day coverage.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {report.explanations.map((exp) => (
+              <article
+                key={exp.symbol}
+                className="flex flex-col justify-between rounded-md border border-zinc-200 p-3.5 dark:border-zinc-800"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                      {exp.sector}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        exp.citation_check_passed
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
+                      {exp.citation_check_passed ? (
+                        <ShieldCheck className="h-3 w-3" />
+                      ) : (
+                        <ShieldAlert className="h-3 w-3" />
+                      )}
+                      {exp.confidence}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+                    {exp.explanation}
+                  </p>
+                  {exp.guardrail_note && (
+                    <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                      {exp.guardrail_note}
+                    </p>
+                  )}
+                </div>
+
+                {exp.citations.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+                    {exp.citations.map((c, idx) => (
+                      <a
+                        key={`${c.url}-${idx}`}
+                        href={c.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded border border-zinc-200 px-2 py-0.5 text-xs text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                      >
+                        <span>{c.source}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Mutual-fund lens */}
