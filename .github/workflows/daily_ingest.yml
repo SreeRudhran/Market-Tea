@@ -32,7 +32,12 @@ jobs:
 
       - name: Run daily ingestion pipeline
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATA_PROVIDER: ${{ github.event.inputs.provider || 'nse' }}
+          LLM_PROVIDER: gemini
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          RSS_FEEDS: ${{ secrets.RSS_FEEDS || 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms,https://www.livemint.com/rss/markets,https://www.moneycontrol.com/rss/marketreports.xml' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SEND_TELEGRAM: ${{ github.event.inputs.send_telegram || 'false' }}
