@@ -126,7 +126,7 @@ INDICES: tuple[IndexDef, ...] = (
     IndexDef(
         symbol="NIFTY_HEALTHCARE",
         name="Nifty Healthcare",
-        nse_name="NIFTY HEALTHCARE",
+        nse_name="NIFTY HEALTHCARE INDEX",
         category="sector",
         description="Hospitals, diagnostics, and pharmaceutical companies.",
         mf_category="Pharma & Healthcare",

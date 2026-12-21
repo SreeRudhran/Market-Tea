@@ -23,28 +23,80 @@ export function ReportView({ report }: { report: DailyReport }) {
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const available = report.rankings.filter((r) => r.pct_change !== null);
+  const top5 = available.slice(0, 5);
+  const bottom5 = [...available].reverse().slice(0, 5);
+  const advancing = available.filter((r) => (r.pct_change ?? 0) > 0).length;
+  const declining = available.filter((r) => (r.pct_change ?? 0) < 0).length;
+
+  const chartRows =
+    available.length > 10 ? [...top5, ...[...bottom5].reverse()] : available;
+
   return (
     <div className="space-y-8">
       {/* Editorial Masthead */}
-      <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
               Daily Briefing
             </span>
-            {(report.is_sample || report.is_synthetic) && (
+            {report.is_sample || report.is_synthetic ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-accent-amber/50 bg-accent-amber/10 px-2.5 py-0.5 text-[11px] font-medium text-[#8a5b14] dark:text-accent-amber">
                 <AlertTriangle className="h-3 w-3" />
-                {report.is_synthetic ? "Synthetic demo data" : "Sample verified data"}
+                {report.is_synthetic ? "Synthetic demo data" : "Sample fallback data"}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-market-up/30 bg-market-up/10 px-2.5 py-0.5 text-[11px] font-medium text-market-up">
+                <span className="h-1.5 w-1.5 rounded-full bg-market-up" />
+                Live NSE close
               </span>
             )}
           </div>
+
           <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
             {report.display_date}
           </h1>
-          <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-ink-body">
-            {report.summary}
-          </p>
+
+          {/* Structured editorial summary line */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-body">
+            {report.benchmark && (
+              <span>
+                Nifty 50 closed{" "}
+                <strong className={`font-mono font-medium tabular-nums ${moveColor(report.benchmark.pct_change)}`}>
+                  {fmtPct(report.benchmark.pct_change)}
+                </strong>
+              </span>
+            )}
+            {top5[0] && (
+              <>
+                <span className="text-ink-soft" aria-hidden="true">·</span>
+                <span>
+                  Led by{" "}
+                  <Link href={`/sectors/${top5[0].symbol}`} className="font-medium text-ink underline-offset-4 hover:text-accent hover:underline">
+                    {top5[0].name}
+                  </Link>{" "}
+                  <span className={`font-mono font-medium tabular-nums ${moveColor(top5[0].pct_change)}`}>
+                    {fmtPct(top5[0].pct_change)}
+                  </span>
+                </span>
+              </>
+            )}
+            {bottom5[0] && (
+              <>
+                <span className="text-ink-soft" aria-hidden="true">·</span>
+                <span>
+                  Dragged by{" "}
+                  <Link href={`/sectors/${bottom5[0].symbol}`} className="font-medium text-ink underline-offset-4 hover:text-accent hover:underline">
+                    {bottom5[0].name}
+                  </Link>{" "}
+                  <span className={`font-mono font-medium tabular-nums ${moveColor(bottom5[0].pct_change)}`}>
+                    {fmtPct(bottom5[0].pct_change)}
+                  </span>
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         <button
@@ -57,7 +109,7 @@ export function ReportView({ report }: { report: DailyReport }) {
         </button>
       </div>
 
-      {/* Benchmark + Coverage strip */}
+      {/* Benchmark + Coverage + Market Breadth */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface p-5">
           <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">
@@ -85,32 +137,38 @@ export function ReportView({ report }: { report: DailyReport }) {
           <div className="mt-1 text-xs text-ink-muted">
             {report.unavailable_count > 0
               ? `${report.unavailable_count} unavailable (never fabricated)`
-              : "All 20 sectors populated"}
+              : "All 20 NSE sector indices loaded"}
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-5">
           <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">
-            Source & Rule
+            Market Breadth
           </div>
-          <div className="mt-2 font-mono text-sm font-medium text-ink">{report.source}</div>
-          <div className="mt-1 text-xs text-ink-muted">Outlier threshold: |RS| &gt;= 1.00 pp</div>
+          <div className="mt-2 flex items-baseline gap-3 font-mono text-lg font-medium tabular-nums">
+            <span className="text-market-up">{advancing} up</span>
+            <span className="text-ink-soft">/</span>
+            <span className="text-market-down">{declining} down</span>
+          </div>
+          <div className="mt-1 text-xs text-ink-muted">
+            {report.source === "nse_live" ? "Source: NSE India" : `Source: ${report.source}`}
+          </div>
         </div>
       </div>
 
-      {/* Top / Bottom Leaders */}
+      {/* Top 5 / Bottom 5 Leaders */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface p-5">
-          <h2 className="font-serif text-xl font-normal text-ink">Leading sectors</h2>
+          <h2 className="font-serif text-xl font-normal text-ink">Top 5 leading sectors</h2>
           <div className="mt-4 divide-y divide-line-soft">
-            {report.top3.length === 0 && (
+            {top5.length === 0 && (
               <p className="py-2 text-sm text-ink-muted">No sector data available.</p>
             )}
-            {report.top3.map((r, i) => (
+            {top5.map((r, i) => (
               <div key={r.symbol} className="flex items-center justify-between py-2.5">
                 <Link
                   href={`/sectors/${r.symbol}`}
-                  className="text-sm font-medium text-ink hover:text-accent transition"
+                  className="text-sm font-medium text-ink transition hover:text-accent"
                 >
                   <span className="mr-2 font-mono text-xs text-ink-soft">0{i + 1}</span>
                   {r.name}
@@ -125,16 +183,16 @@ export function ReportView({ report }: { report: DailyReport }) {
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-5">
-          <h2 className="font-serif text-xl font-normal text-ink">Lagging sectors</h2>
+          <h2 className="font-serif text-xl font-normal text-ink">Top 5 lagging sectors</h2>
           <div className="mt-4 divide-y divide-line-soft">
-            {report.bottom3.length === 0 && (
+            {bottom5.length === 0 && (
               <p className="py-2 text-sm text-ink-muted">No sector data available.</p>
             )}
-            {report.bottom3.map((r, i) => (
+            {bottom5.map((r, i) => (
               <div key={r.symbol} className="flex items-center justify-between py-2.5">
                 <Link
                   href={`/sectors/${r.symbol}`}
-                  className="text-sm font-medium text-ink hover:text-accent transition"
+                  className="text-sm font-medium text-ink transition hover:text-accent"
                 >
                   <span className="mr-2 font-mono text-xs text-ink-soft">0{i + 1}</span>
                   {r.name}
@@ -149,22 +207,24 @@ export function ReportView({ report }: { report: DailyReport }) {
         </div>
       </div>
 
-      {/* Bar Chart */}
+      {/* Bar Chart (Top 5 vs Bottom 5) */}
       <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
         <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-serif text-xl font-normal text-ink">Daily move by sector</h2>
-          <span className="text-xs text-ink-muted">Available indices only</span>
+          <h2 className="font-serif text-xl font-normal text-ink">
+            {available.length > 10 ? "Top 5 vs bottom 5 sector moves" : "Daily move by sector"}
+          </h2>
+          <span className="text-xs text-ink-muted">Daily % change</span>
         </div>
-        <SectorChart rows={report.rankings} />
+        <SectorChart rows={chartRows} />
       </section>
 
-      {/* Ranked Table */}
+      {/* Full Ranked Table (all 20 sectors) */}
       <section className="overflow-hidden rounded-xl border border-line bg-surface">
         <div className="flex items-baseline justify-between border-b border-line px-5 py-4">
           <h2 className="font-serif text-xl font-normal text-ink">Full sector ranking</h2>
           <span className="text-xs text-ink-muted">Click a sector for 60-day history</span>
         </div>
-        <div className="max-h-[540px] overflow-x-auto overflow-y-auto">
+        <div className="max-h-[580px] overflow-x-auto overflow-y-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
               <tr>
@@ -292,7 +352,7 @@ export function ReportView({ report }: { report: DailyReport }) {
         )}
       </section>
 
-      {/* Mutual-fund lens (warm paper card) */}
+      {/* Mutual-fund lens */}
       <section className="rounded-xl border border-line bg-surface-soft p-5 sm:p-6">
         <h2 className="font-serif text-xl font-normal text-ink">Mutual-fund category lens</h2>
         <div className="mt-4 grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
