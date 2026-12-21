@@ -166,7 +166,12 @@ def client(tmp_path):
     app.dependency_overrides.clear()
 
 
-def test_agent_last_run_endpoint(client):
+def test_agent_last_run_endpoint(client, monkeypatch):
+    from backend.app.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "mock")
+    monkeypatch.setattr(settings, "rss_feeds", "")
+
     empty = client.get("/api/agent/last-run")
     assert empty.status_code == 404
 
