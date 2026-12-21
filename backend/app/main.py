@@ -2,8 +2,9 @@
 
 import json
 from contextlib import asynccontextmanager
+from datetime import date as Date
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
@@ -11,7 +12,9 @@ from sqlalchemy.orm import Session
 from backend.app.config import settings
 from backend.app.db import get_db, init_db
 from backend.app.models import DailyReportRow, IndexCloseRow
+from backend.app.pipeline import run_daily_pipeline
 from backend.app.registry import INDICES, get_index
+from backend.app.scheduler import start_scheduler
 from backend.app.schemas import (
     DailyReportOut,
     HealthOut,
@@ -19,13 +22,20 @@ from backend.app.schemas import (
     IndexHistoryOut,
     IndexOut,
     ReportListItemOut,
+    RunPipelineOut,
+    SendResultOut,
 )
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
-    yield
+    scheduler = start_scheduler()
+    try:
+        yield
+    finally:
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
@@ -114,6 +124,51 @@ def get_report_by_date(trade_date: str, db: Session = Depends(get_db)) -> DailyR
             detail=f"No report found for date '{trade_date}'.",
         )
     return DailyReportOut.model_validate(json.loads(row.payload_json))
+
+
+@app.post("/api/reports/run", response_model=RunPipelineOut, tags=["reports"])
+def trigger_report_run(
+    date: str | None = Query(default=None, description="Trading date YYYY-MM-DD (defaults to today)."),
+    provider: str = Query(default="sample", pattern="^(sample|nse)$"),
+    send_telegram: bool = Query(default=False),
+    x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
+    db: Session = Depends(get_db),
+) -> RunPipelineOut:
+    """Run the ingestion + ranking pipeline on demand.
+
+    Protected by `X-Admin-Token` when `ADMIN_TOKEN` is set in the environment.
+    """
+    if settings.admin_token and x_admin_token != settings.admin_token:
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Admin-Token header.")
+
+    target_date = date or Date.today().isoformat()
+    try:
+        Date.fromisoformat(target_date)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid date format '{target_date}'. Expected YYYY-MM-DD.",
+        ) from exc
+
+    res = run_daily_pipeline(
+        db=db,
+        trade_date=target_date,
+        provider_name=provider,
+        send_telegram=send_telegram,
+    )
+    tg_out = (
+        SendResultOut(channel=res.telegram.channel, sent=res.telegram.sent, detail=res.telegram.detail)
+        if res.telegram is not None
+        else None
+    )
+    return RunPipelineOut(
+        date=res.trade_date,
+        provider_used=res.provider_used,
+        used_fallback=res.used_fallback,
+        message=res.message,
+        telegram=tg_out,
+        report=DailyReportOut.model_validate(res.report),
+    )
 
 
 @app.get("/api/indices/{symbol}/history", response_model=IndexHistoryOut, tags=["indices"])

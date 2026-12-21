@@ -1,9 +1,30 @@
-import type { DailyReport } from "./types";
+import type { DailyReport, ReportListItem } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export async function fetchLatestReport(): Promise<DailyReport> {
   const res = await fetch(`${API_BASE}/api/reports/latest`, {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchReports(limit = 65): Promise<ReportListItem[]> {
+  const res = await fetch(`${API_BASE}/api/reports?limit=${limit}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchReportByDate(date: string): Promise<DailyReport> {
+  const res = await fetch(`${API_BASE}/api/reports/${encodeURIComponent(date)}`, {
     cache: "no-store",
   });
   if (!res.ok) {

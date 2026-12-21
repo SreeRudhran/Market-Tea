@@ -102,6 +102,21 @@ class IndexHistoryOut(BaseModel):
     points: list[HistoryPointOut]
 
 
+class SendResultOut(BaseModel):
+    channel: str
+    sent: bool
+    detail: str
+
+
+class RunPipelineOut(BaseModel):
+    date: str
+    provider_used: str
+    used_fallback: bool
+    message: str
+    telegram: SendResultOut | None = None
+    report: DailyReportOut
+
+
 class HealthOut(BaseModel):
     status: str = "ok"
     app: str = "Market Tea"

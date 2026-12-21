@@ -57,3 +57,11 @@ export interface DailyReport {
   unavailable_count: number;
   available_count: number;
 }
+
+export interface ReportListItem {
+  date: string;
+  summary: string;
+  source: string;
+  is_sample: boolean;
+  is_synthetic: boolean;
+}

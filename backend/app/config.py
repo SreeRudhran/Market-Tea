@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     data_provider: str = "sample"
     admin_token: str = ""
     llm_provider: str = "mock"
+    enable_scheduler: bool = False
+    scheduler_timezone: str = "Asia/Kolkata"
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    nse_cache_dir: str = str(REPO_ROOT / ".cache" / "nse")
+    nse_min_interval_seconds: float = 2.0
 
     @property
     def cors_origin_list(self) -> list[str]:

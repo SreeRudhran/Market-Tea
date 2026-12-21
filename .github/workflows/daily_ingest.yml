@@ -1,0 +1,53 @@
+name: Daily Market Ingestion
+
+on:
+  schedule:
+    # 10:30 UTC == 16:00 IST (after NSE close), Monday-Friday
+    - cron: "30 10 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "Data provider (nse or sample)"
+        required: false
+        default: "nse"
+      send_telegram:
+        description: "Send digest to Telegram (true/false)"
+        required: false
+        default: "false"
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Run daily ingestion pipeline
+        env:
+          DATA_PROVIDER: ${{ github.event.inputs.provider || 'nse' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND_TELEGRAM: ${{ github.event.inputs.send_telegram || 'false' }}
+        run: |
+          python -c "
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from backend.app.db import SessionLocal, init_db
+          from backend.app.pipeline import run_daily_pipeline
+
+          init_db()
+          today = datetime.now(ZoneInfo('Asia/Kolkata')).date().isoformat()
+          send_tg = os.getenv('SEND_TELEGRAM', 'false').lower() == 'true'
+          with SessionLocal() as db:
+              res = run_daily_pipeline(db, today, provider_name=os.getenv('DATA_PROVIDER', 'nse'), send_telegram=send_tg)
+              print(f'Date: {res.trade_date} | Provider: {res.provider_used} | Fallback: {res.used_fallback} | {res.message}')
+          "
