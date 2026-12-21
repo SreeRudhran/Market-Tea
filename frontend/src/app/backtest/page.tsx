@@ -16,60 +16,66 @@ export default async function BacktestPage() {
     ];
 
     return (
-      <div className="space-y-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Sector Rotation Backtest</h1>
+      <div className="space-y-8">
+        <div className="border-b border-line pb-6">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
+              Simulation
+            </span>
             {bt.is_synthetic && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-accent-amber/50 bg-accent-amber/10 px-2.5 py-0.5 text-[11px] font-medium text-[#8a5b14] dark:text-accent-amber">
                 <AlertTriangle className="h-3 w-3" />
                 Synthetic random-walk data
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Rule: every {bt.rebalance_every_days} trading days, hold the top-3 sectors equally weighted by trailing{" "}
-            {bt.lookback_days}-day relative strength vs Nifty 50 ({bt.days_analyzed} active trading days simulated).
+          <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight text-ink">
+            Sector Rotation Backtest
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-body">
+            Every {bt.rebalance_every_days} trading days, hold the top-3 sectors equally weighted by
+            trailing {bt.lookback_days}-day relative strength vs Nifty 50 ({bt.days_analyzed} active
+            trading days simulated).
           </p>
         </div>
 
-        <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Equity curve (rebased to 100)</h2>
-            <span className="text-xs text-zinc-500">Includes {bt.cost_bps} bps turnover cost</span>
+        <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="font-serif text-xl font-normal text-ink">Equity curve (rebased to 100)</h2>
+            <span className="text-xs text-ink-muted">Includes {bt.cost_bps} bps turnover cost</span>
           </div>
           <BacktestChart data={bt.equity_curve} />
         </section>
 
-        <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-            <h2 className="text-sm font-semibold">Performance comparison</h2>
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="font-serif text-xl font-normal text-ink">Performance comparison</h2>
           </div>
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-zinc-100 text-xs uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+            <thead className="border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
               <tr>
-                <th className="px-4 py-2.5">Metric</th>
-                <th className="px-4 py-2.5 text-right">Top-3 Weekly</th>
-                <th className="px-4 py-2.5 text-right">Nifty 50</th>
+                <th className="px-5 py-3">Metric</th>
+                <th className="px-5 py-3 text-right">Top-3 Weekly</th>
+                <th className="px-5 py-3 text-right">Nifty 50</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+            <tbody className="divide-y divide-line-soft">
               {stats.map((s) => (
                 <tr key={s.label}>
-                  <td className="px-4 py-2.5 font-medium">{s.label}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-xs">{s.strat}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-xs text-zinc-500">{s.bench}</td>
+                  <td className="px-5 py-3 font-medium text-ink">{s.label}</td>
+                  <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink">{s.strat}</td>
+                  <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink-muted">{s.bench}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
 
-        <section className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+        <section className="rounded-xl border border-accent-amber/40 bg-surface-soft p-5 text-sm">
+          <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a5b14] dark:text-accent-amber">
             Caveats & limitations
           </h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-zinc-700 dark:text-zinc-300">
+          <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-ink-body">
             {bt.caveats.map((c) => (
               <li key={c}>{c}</li>
             ))}
@@ -80,9 +86,9 @@ export default async function BacktestPage() {
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not compute backtest.";
     return (
-      <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h1 className="text-lg font-semibold">Backtest unavailable</h1>
-        <p className="mt-2 text-sm text-zinc-500">{message}</p>
+      <div className="rounded-xl border border-line bg-surface p-8 text-center">
+        <h1 className="font-serif text-2xl font-normal text-ink">Backtest unavailable</h1>
+        <p className="mt-2 text-sm text-ink-muted">{message}</p>
       </div>
     );
   }

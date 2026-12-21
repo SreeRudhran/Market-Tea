@@ -26,7 +26,7 @@ export function SectorDetailChart({
 }) {
   if (data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-zinc-200 text-sm text-zinc-500 dark:border-zinc-800">
+      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-line text-sm text-ink-muted">
         Not enough overlapping history to normalize against Nifty 50.
       </div>
     );
@@ -36,15 +36,15 @@ export function SectorDetailChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 10, right: 16, left: -8, bottom: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.2)" />
-          <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#71717a" }} minTickGap={24} />
-          <YAxis tick={{ fontSize: 11, fill: "#71717a" }} domain={["auto", "auto"]} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(142,139,130,0.22)" />
+          <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#8e8b82" }} minTickGap={24} tickLine={false} />
+          <YAxis tick={{ fontSize: 11, fill: "#8e8b82" }} domain={["auto", "auto"]} tickLine={false} axisLine={false} />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#18181b",
-              border: "1px solid #3f3f46",
-              borderRadius: 8,
-              color: "#f4f4f5",
+              backgroundColor: "#181715",
+              border: "1px solid #34312c",
+              borderRadius: 10,
+              color: "#faf9f5",
               fontSize: 12,
             }}
           />
@@ -53,7 +53,7 @@ export function SectorDetailChart({
             type="monotone"
             dataKey="sector"
             name={sectorName}
-            stroke="#10b981"
+            stroke="#cc785c"
             strokeWidth={2}
             dot={false}
           />
@@ -61,7 +61,7 @@ export function SectorDetailChart({
             type="monotone"
             dataKey="nifty"
             name="Nifty 50"
-            stroke="#71717a"
+            stroke="#8e8b82"
             strokeWidth={1.5}
             strokeDasharray="4 4"
             dot={false}

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, Moon, Sun } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Moon, Sun } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Today" },
@@ -13,11 +14,12 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
-  const [dark, setDark] = useState(true);
+  const pathname = usePathname();
+  const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("sp-theme");
-    const isDark = saved ? saved === "dark" : true;
+    const saved = localStorage.getItem("mt-theme");
+    const isDark = saved === "dark";
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
   }, []);
@@ -26,34 +28,47 @@ export function Navbar() {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("sp-theme", next ? "dark" : "light");
+    localStorage.setItem("mt-theme", next ? "dark" : "light");
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span>Market Tea</span>
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" className="group flex items-center gap-2.5">
+          <span
+            className="h-2.5 w-2.5 rounded-full bg-accent transition group-hover:scale-110"
+            aria-hidden="true"
+          />
+          <span className="font-serif text-xl font-medium tracking-tight text-ink">
+            Market Tea
+          </span>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-2.5 py-1.5 text-sm text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav className="flex items-center gap-1 sm:gap-1.5">
+          {NAV_LINKS.map((item) => {
+            const active =
+              item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`rounded-full px-3 py-1.5 text-sm transition ${
+                  active
+                    ? "bg-surface-card font-medium text-ink"
+                    : "text-ink-muted hover:bg-surface-soft hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="ml-1 rounded-md border border-zinc-200 p-1.5 text-zinc-600 transition hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-900"
+            className="ml-2 rounded-full border border-line bg-surface p-2 text-ink-muted transition hover:border-ink-soft hover:text-ink"
           >
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
         </nav>
       </div>

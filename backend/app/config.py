@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = f"sqlite:///{(REPO_ROOT / 'market_tea.db').as_posix()}"
-    cors_origins: str = "http://localhost:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     outlier_rs_threshold: float = 1.0
     data_provider: str = "sample"
     admin_token: str = ""

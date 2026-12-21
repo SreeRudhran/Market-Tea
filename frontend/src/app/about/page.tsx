@@ -1,16 +1,19 @@
 export default function AboutPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">About Market Tea</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Daily market gossip, but with sources.
-        </p>
+    <div className="space-y-8">
+      <div className="border-b border-line pb-6">
+        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
+          Colophon
+        </span>
+        <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight text-ink">
+          About Market Tea
+        </h1>
+        <p className="mt-2 text-base text-ink-body">Daily market gossip, but with sources.</p>
       </div>
 
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h2 className="text-base font-semibold">The problem</h2>
-        <p className="mt-2 text-zinc-700 dark:text-zinc-300">
+      <section className="rounded-xl border border-line bg-surface p-6 text-sm leading-relaxed">
+        <h2 className="font-serif text-xl font-normal text-ink">The problem</h2>
+        <p className="mt-2.5 text-ink-body">
           Every trading day, Indian sectors like PSU Banks, Defence, IT, and Pharma move in very
           different directions. Beginners and mutual-fund SIP investors usually bounce between
           multiple sites to rank sectors and read headlines separately. Generic chatbots often
@@ -18,10 +21,15 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h2 className="text-base font-semibold">Architecture</h2>
-        <div className="mt-4 overflow-x-auto">
-          <svg viewBox="0 0 840 120" className="w-full min-w-[640px]" role="img" aria-label="Market Tea pipeline architecture">
+      <section className="rounded-xl border border-line bg-surface p-6">
+        <h2 className="font-serif text-xl font-normal text-ink">Architecture</h2>
+        <div className="mt-5 overflow-x-auto">
+          <svg
+            viewBox="0 0 840 120"
+            className="w-full min-w-[640px]"
+            role="img"
+            aria-label="Market Tea pipeline architecture"
+          >
             {[
               { x: 10, label: "Providers", sub: "NSE / Sample" },
               { x: 150, label: "Core Engine", sub: "Rank & RS" },
@@ -36,15 +44,22 @@ export default function AboutPage() {
                   y={25}
                   width={120}
                   height={66}
-                  rx={8}
+                  rx={10}
                   fill="none"
-                  stroke="#71717a"
-                  strokeWidth={1.2}
+                  stroke="#8e8b82"
+                  strokeWidth={1.1}
                 />
-                <text x={node.x + 60} y={53} textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">
+                <text
+                  x={node.x + 60}
+                  y={53}
+                  textAnchor="middle"
+                  fill="currentColor"
+                  fontSize="12"
+                  fontWeight="500"
+                >
                   {node.label}
                 </text>
-                <text x={node.x + 60} y={73} textAnchor="middle" fill="#71717a" fontSize="10">
+                <text x={node.x + 60} y={73} textAnchor="middle" fill="#8e8b82" fontSize="10">
                   {node.sub}
                 </text>
                 {i < 5 && (
@@ -53,8 +68,8 @@ export default function AboutPage() {
                     y1={58}
                     x2={node.x + 140}
                     y2={58}
-                    stroke="#10b981"
-                    strokeWidth={1.5}
+                    stroke="#cc785c"
+                    strokeWidth={1.6}
                   />
                 )}
               </g>
@@ -63,9 +78,9 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 text-sm leading-relaxed dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h2 className="text-base font-semibold">Limitations & honesty</h2>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-zinc-700 dark:text-zinc-300">
+      <section className="rounded-xl border border-line bg-surface p-6 text-sm leading-relaxed">
+        <h2 className="font-serif text-xl font-normal text-ink">Limitations & honesty</h2>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-ink-body">
           <li>
             NSE public endpoints may block automated or cloud requests. When that happens, Market
             Tea falls back to clearly labelled sample data rather than inventing numbers.
@@ -84,11 +99,11 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <section className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-5 text-sm">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+      <section className="rounded-xl border border-accent-amber/40 bg-surface-soft p-6 text-sm">
+        <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a5b14] dark:text-accent-amber">
           Disclaimer
         </h2>
-        <p className="mt-1.5 text-zinc-700 dark:text-zinc-300">
+        <p className="mt-2 text-ink-body">
           Market Tea is an educational portfolio project for informational summaries only. It does
           not provide financial, investment, tax, or buy/sell advice.
         </p>

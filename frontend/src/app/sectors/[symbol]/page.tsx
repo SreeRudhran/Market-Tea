@@ -44,20 +44,22 @@ export default async function SectorDetailPage({
     const recent = [...sector.points].reverse().slice(0, 20);
 
     return (
-      <div className="space-y-6">
-        <div className="flex flex-col gap-2">
+      <div className="space-y-8">
+        <div className="border-b border-line pb-5">
           <Link
             href="/"
-            className="inline-flex w-fit items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+            className="inline-flex w-fit items-center gap-1.5 text-xs text-ink-muted transition hover:text-accent"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Today
           </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{sector.name}</h1>
-            <span className="font-mono text-xs text-zinc-500">{sector.symbol}</span>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <h1 className="font-serif text-4xl font-normal tracking-tight text-ink">
+              {sector.name}
+            </h1>
+            <span className="font-mono text-xs text-ink-soft">{sector.symbol}</span>
             {sector.is_synthetic && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-accent-amber/50 bg-accent-amber/10 px-2.5 py-0.5 text-[11px] font-medium text-[#8a5b14] dark:text-accent-amber">
                 <AlertTriangle className="h-3 w-3" />
                 Includes synthetic history
               </span>
@@ -65,47 +67,49 @@ export default async function SectorDetailPage({
           </div>
         </div>
 
-        <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Normalized performance vs Nifty 50 (base = 100)</h2>
-            <span className="text-xs text-zinc-500">Trailing 60 trading days</span>
+        <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="font-serif text-xl font-normal text-ink">
+              Normalized vs Nifty 50 (base = 100)
+            </h2>
+            <span className="text-xs text-ink-muted">Trailing 60 trading days</span>
           </div>
           <SectorDetailChart data={normalized} sectorName={sector.name} />
         </section>
 
-        <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-            <h2 className="text-sm font-semibold">Recent daily closes</h2>
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="font-serif text-xl font-normal text-ink">Recent daily closes</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-zinc-200 bg-zinc-100 text-xs uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <thead className="border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
                 <tr>
-                  <th className="px-4 py-2.5">Date</th>
-                  <th className="px-4 py-2.5 text-right">Close</th>
-                  <th className="px-4 py-2.5 text-right">% Change</th>
-                  <th className="px-4 py-2.5">Data flag</th>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3 text-right">Close</th>
+                  <th className="px-5 py-3 text-right">% Change</th>
+                  <th className="px-5 py-3">Source flag</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+              <tbody className="divide-y divide-line-soft">
                 {recent.map((p) => (
-                  <tr key={p.date}>
-                    <td className="px-4 py-2 font-mono text-xs">{p.date}</td>
-                    <td className="px-4 py-2 text-right font-mono text-xs">
+                  <tr key={p.date} className="hover:bg-surface-soft/60">
+                    <td className="px-5 py-2.5 font-mono text-xs tabular-nums text-ink">{p.date}</td>
+                    <td className="px-5 py-2.5 text-right font-mono text-xs tabular-nums text-ink-body">
                       {p.close !== null ? p.close.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "—"}
                     </td>
                     <td
-                      className={`px-4 py-2 text-right font-mono text-xs font-medium ${
+                      className={`px-5 py-2.5 text-right font-mono text-xs font-medium tabular-nums ${
                         p.pct_change === null
-                          ? "text-zinc-400"
+                          ? "text-ink-soft"
                           : p.pct_change >= 0
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
+                          ? "text-market-up"
+                          : "text-market-down"
                       }`}
                     >
                       {fmtPct(p.pct_change)}
                     </td>
-                    <td className="px-4 py-2 text-xs text-zinc-500">
+                    <td className="px-5 py-2.5 text-xs text-ink-muted">
                       {p.is_synthetic ? "Synthetic" : p.is_sample ? "Sample" : "Live"}
                     </td>
                   </tr>
@@ -119,10 +123,10 @@ export default async function SectorDetailPage({
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not load sector history.";
     return (
-      <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h1 className="text-lg font-semibold">Sector unavailable</h1>
-        <p className="mt-2 text-sm text-zinc-500">{message}</p>
-        <Link href="/" className="mt-4 inline-block text-sm underline">
+      <div className="rounded-xl border border-line bg-surface p-8 text-center">
+        <h1 className="font-serif text-2xl font-normal text-ink">Sector unavailable</h1>
+        <p className="mt-2 text-sm text-ink-muted">{message}</p>
+        <Link href="/" className="mt-4 inline-block text-sm text-accent hover:underline">
           Return to Today
         </Link>
       </div>

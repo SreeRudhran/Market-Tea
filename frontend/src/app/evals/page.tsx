@@ -44,34 +44,40 @@ export default async function EvalsPage() {
     ];
 
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Evaluation Metrics</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+      <div className="space-y-8">
+        <div className="border-b border-line pb-6">
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
+            Reliability
+          </span>
+          <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight text-ink">
+            Evaluation Metrics
+          </h1>
+          <p className="mt-2 text-sm text-ink-body">
             Measured on {ev.cases_count} labelled cases using provider{" "}
-            <span className="font-mono">{ev.provider}</span> ({ev.model}).
+            <span className="font-mono text-xs text-ink">{ev.provider}</span> ({ev.model}).
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((c) => (
-            <div
-              key={c.label}
-              className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60"
-            >
-              <div className="text-xs uppercase tracking-wider text-zinc-500">{c.label}</div>
-              <div className="mt-1 font-mono text-2xl font-semibold">{c.value}</div>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-500">{c.desc}</p>
+            <div key={c.label} className="rounded-xl border border-line bg-surface p-5">
+              <div className="text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                {c.label}
+              </div>
+              <div className="mt-2 font-mono text-3xl font-medium tabular-nums text-ink">
+                {c.value}
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted">{c.desc}</p>
             </div>
           ))}
         </div>
 
-        <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900/60">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+        <section className="rounded-xl border border-line bg-surface-soft p-5 text-sm">
+          <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">
             Fixture details & honesty note
           </h2>
-          <p className="mt-2 text-zinc-700 dark:text-zinc-300">{ev.note}</p>
-          <p className="mt-2 font-mono text-xs text-zinc-500">
+          <p className="mt-2 text-ink-body">{ev.note}</p>
+          <p className="mt-2 font-mono text-xs text-ink-muted">
             Explanations checked: {ev.totals.explanations_checked} | Citations checked:{" "}
             {ev.totals.citations_checked} | Valid: {ev.totals.valid_citations} | Unsupported:{" "}
             {ev.totals.unsupported_claims}
@@ -82,10 +88,10 @@ export default async function EvalsPage() {
   } catch (err) {
     const message = err instanceof Error ? err.message : "Evaluation results not found.";
     return (
-      <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h1 className="text-lg font-semibold">Evals unavailable</h1>
-        <p className="mt-2 text-sm text-zinc-500">{message}</p>
-        <p className="mt-3 font-mono text-xs text-zinc-500">Run: python -m evals.run</p>
+      <div className="rounded-xl border border-line bg-surface p-8 text-center">
+        <h1 className="font-serif text-2xl font-normal text-ink">Evals unavailable</h1>
+        <p className="mt-2 text-sm text-ink-muted">{message}</p>
+        <p className="mt-3 font-mono text-xs text-ink-muted">Run: python -m evals.run</p>
       </div>
     );
   }

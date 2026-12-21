@@ -8,10 +8,10 @@ import { fmtPct, fmtPp } from "@/lib/api";
 import { SectorChart } from "./SectorChart";
 
 function moveColor(val: number | null | undefined): string {
-  if (val === null || val === undefined) return "text-zinc-400 dark:text-zinc-500";
-  if (val > 0) return "text-emerald-600 dark:text-emerald-400";
-  if (val < 0) return "text-red-600 dark:text-red-400";
-  return "text-zinc-600 dark:text-zinc-300";
+  if (val === null || val === undefined) return "text-ink-soft";
+  if (val > 0) return "text-market-up";
+  if (val < 0) return "text-market-down";
+  return "text-ink-body";
 }
 
 export function ReportView({ report }: { report: DailyReport }) {
@@ -24,110 +24,124 @@ export function ReportView({ report }: { report: DailyReport }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-8">
+      {/* Editorial Masthead */}
+      <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{report.display_date}</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent">
+              Daily Briefing
+            </span>
             {(report.is_sample || report.is_synthetic) && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-accent-amber/50 bg-accent-amber/10 px-2.5 py-0.5 text-[11px] font-medium text-[#8a5b14] dark:text-accent-amber">
                 <AlertTriangle className="h-3 w-3" />
                 {report.is_synthetic ? "Synthetic demo data" : "Sample verified data"}
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{report.summary}</p>
+          <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
+            {report.display_date}
+          </h1>
+          <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-ink-body">
+            {report.summary}
+          </p>
         </div>
+
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex shrink-0 items-center gap-2 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-active"
         >
-          {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? "Digest copied" : "Copy digest"}
         </button>
       </div>
 
-      {/* Benchmark + Coverage */}
+      {/* Benchmark + Coverage strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="text-xs uppercase tracking-wider text-zinc-500">Nifty 50 Benchmark</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-xl font-semibold">
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+            Nifty 50 Benchmark
+          </div>
+          <div className="mt-2 flex items-baseline gap-2.5">
+            <span className="font-mono text-2xl font-medium tabular-nums text-ink">
               {report.benchmark?.close !== null && report.benchmark?.close !== undefined
                 ? report.benchmark.close.toLocaleString("en-IN", { minimumFractionDigits: 2 })
-                : "Unavailable"}
+                : "—"}
             </span>
-            <span className={`font-mono text-sm font-medium ${moveColor(report.benchmark?.pct_change)}`}>
+            <span className={`font-mono text-sm font-medium tabular-nums ${moveColor(report.benchmark?.pct_change)}`}>
               {fmtPct(report.benchmark?.pct_change)}
             </span>
           </div>
         </div>
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="text-xs uppercase tracking-wider text-zinc-500">Sectors Reported</div>
-          <div className="mt-1 font-mono text-xl font-semibold">
+
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+            Sector Coverage
+          </div>
+          <div className="mt-2 font-mono text-2xl font-medium tabular-nums text-ink">
             {report.available_count} / {report.available_count + report.unavailable_count}
           </div>
-          <div className="text-xs text-zinc-500">
+          <div className="mt-1 text-xs text-ink-muted">
             {report.unavailable_count > 0
-              ? `${report.unavailable_count} marked unavailable (never fabricated)`
+              ? `${report.unavailable_count} unavailable (never fabricated)`
               : "All 20 sectors populated"}
           </div>
         </div>
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <div className="text-xs uppercase tracking-wider text-zinc-500">Source</div>
-          <div className="mt-1 font-mono text-sm font-medium">{report.source}</div>
-          <div className="text-xs text-zinc-500">Outlier rule: |RS| &gt;= 1.00 pp</div>
+
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+            Source & Rule
+          </div>
+          <div className="mt-2 font-mono text-sm font-medium text-ink">{report.source}</div>
+          <div className="mt-1 text-xs text-ink-muted">Outlier threshold: |RS| &gt;= 1.00 pp</div>
         </div>
       </div>
 
-      {/* Top 3 / Bottom 3 */}
+      {/* Top / Bottom Leaders */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Top sectors</h2>
-          <div className="mt-3 space-y-2">
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <h2 className="font-serif text-xl font-normal text-ink">Leading sectors</h2>
+          <div className="mt-4 divide-y divide-line-soft">
             {report.top3.length === 0 && (
-              <p className="text-sm text-zinc-500">No sector data available.</p>
+              <p className="py-2 text-sm text-ink-muted">No sector data available.</p>
             )}
             {report.top3.map((r, i) => (
-              <div
-                key={r.symbol}
-                className="flex items-center justify-between rounded-md border border-zinc-100 px-3 py-2 dark:border-zinc-800"
-              >
-                <span className="text-sm font-medium">
-                  {i + 1}. {r.name}
-                </span>
-                <div className="text-right font-mono text-sm">
-                  <span className={moveColor(r.pct_change)}>{fmtPct(r.pct_change)}</span>
-                  <span className="ml-2 text-xs text-zinc-500">
-                    ({fmtPp(r.relative_strength_pp)})
-                  </span>
+              <div key={r.symbol} className="flex items-center justify-between py-2.5">
+                <Link
+                  href={`/sectors/${r.symbol}`}
+                  className="text-sm font-medium text-ink hover:text-accent transition"
+                >
+                  <span className="mr-2 font-mono text-xs text-ink-soft">0{i + 1}</span>
+                  {r.name}
+                </Link>
+                <div className="text-right font-mono text-sm tabular-nums">
+                  <span className={`font-medium ${moveColor(r.pct_change)}`}>{fmtPct(r.pct_change)}</span>
+                  <span className="ml-2 text-xs text-ink-muted">({fmtPp(r.relative_strength_pp)})</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Bottom sectors</h2>
-          <div className="mt-3 space-y-2">
+        <div className="rounded-xl border border-line bg-surface p-5">
+          <h2 className="font-serif text-xl font-normal text-ink">Lagging sectors</h2>
+          <div className="mt-4 divide-y divide-line-soft">
             {report.bottom3.length === 0 && (
-              <p className="text-sm text-zinc-500">No sector data available.</p>
+              <p className="py-2 text-sm text-ink-muted">No sector data available.</p>
             )}
             {report.bottom3.map((r, i) => (
-              <div
-                key={r.symbol}
-                className="flex items-center justify-between rounded-md border border-zinc-100 px-3 py-2 dark:border-zinc-800"
-              >
-                <span className="text-sm font-medium">
-                  {i + 1}. {r.name}
-                </span>
-                <div className="text-right font-mono text-sm">
-                  <span className={moveColor(r.pct_change)}>{fmtPct(r.pct_change)}</span>
-                  <span className="ml-2 text-xs text-zinc-500">
-                    ({fmtPp(r.relative_strength_pp)})
-                  </span>
+              <div key={r.symbol} className="flex items-center justify-between py-2.5">
+                <Link
+                  href={`/sectors/${r.symbol}`}
+                  className="text-sm font-medium text-ink hover:text-accent transition"
+                >
+                  <span className="mr-2 font-mono text-xs text-ink-soft">0{i + 1}</span>
+                  {r.name}
+                </Link>
+                <div className="text-right font-mono text-sm tabular-nums">
+                  <span className={`font-medium ${moveColor(r.pct_change)}`}>{fmtPct(r.pct_change)}</span>
+                  <span className="ml-2 text-xs text-ink-muted">({fmtPp(r.relative_strength_pp)})</span>
                 </div>
               </div>
             ))}
@@ -136,61 +150,68 @@ export function ReportView({ report }: { report: DailyReport }) {
       </div>
 
       {/* Bar Chart */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Daily % change by sector</h2>
-          <span className="text-xs text-zinc-500">Available sectors only</span>
+      <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="font-serif text-xl font-normal text-ink">Daily move by sector</h2>
+          <span className="text-xs text-ink-muted">Available indices only</span>
         </div>
         <SectorChart rows={report.rankings} />
       </section>
 
       {/* Ranked Table */}
-      <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <h2 className="text-sm font-semibold">Full sector ranking (best to worst)</h2>
+      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex items-baseline justify-between border-b border-line px-5 py-4">
+          <h2 className="font-serif text-xl font-normal text-ink">Full sector ranking</h2>
+          <span className="text-xs text-ink-muted">Click a sector for 60-day history</span>
         </div>
-        <div className="max-h-[520px] overflow-x-auto overflow-y-auto">
+        <div className="max-h-[540px] overflow-x-auto overflow-y-auto">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-zinc-200 bg-zinc-100 text-xs uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+            <thead className="sticky top-0 z-10 border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
               <tr>
-                <th className="px-4 py-2.5">Rank</th>
-                <th className="px-4 py-2.5">Sector</th>
-                <th className="px-4 py-2.5 text-right">Close</th>
-                <th className="px-4 py-2.5 text-right">% Change</th>
-                <th className="px-4 py-2.5 text-right">vs Nifty 50</th>
-                <th className="px-4 py-2.5">Status</th>
+                <th className="px-5 py-3">Rank</th>
+                <th className="px-5 py-3">Sector</th>
+                <th className="px-5 py-3 text-right">Close</th>
+                <th className="px-5 py-3 text-right">% Change</th>
+                <th className="px-5 py-3 text-right">vs Nifty 50</th>
+                <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+            <tbody className="divide-y divide-line-soft">
               {report.rankings.map((r) => (
-                <tr key={r.symbol} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
-                  <td className="px-4 py-2.5 font-mono text-xs text-zinc-500">
-                    {r.rank ?? "-"}
+                <tr key={r.symbol} className="transition hover:bg-surface-soft/60">
+                  <td className="px-5 py-3 font-mono text-xs tabular-nums text-ink-soft">
+                    {r.rank ?? "—"}
                   </td>
-                  <td className="px-4 py-2.5 font-medium">
+                  <td className="px-5 py-3 font-medium text-ink">
                     <Link
                       href={`/sectors/${r.symbol}`}
-                      className="hover:underline underline-offset-2"
+                      className="underline-offset-4 hover:text-accent hover:underline"
                     >
                       {r.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                  <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink-body">
                     {r.close !== null ? r.close.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "—"}
                   </td>
-                  <td className={`px-4 py-2.5 text-right font-mono font-medium ${moveColor(r.pct_change)}`}>
+                  <td className={`px-5 py-3 text-right font-mono font-medium tabular-nums ${moveColor(r.pct_change)}`}>
                     {fmtPct(r.pct_change)}
                   </td>
-                  <td className={`px-4 py-2.5 text-right font-mono text-xs ${moveColor(r.relative_strength_pp)}`}>
+                  <td className={`px-5 py-3 text-right font-mono text-xs tabular-nums ${moveColor(r.relative_strength_pp)}`}>
                     {fmtPp(r.relative_strength_pp)}
                   </td>
-                  <td className="px-4 py-2.5 text-xs">
+                  <td className="px-5 py-3 text-xs">
                     {r.status === "ok" ? (
-                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                          r.outlier_flags.includes("rs_outlier")
+                            ? "bg-accent/15 text-accent-active dark:text-accent"
+                            : "bg-surface-card text-ink-body"
+                        }`}
+                      >
                         {r.outlier_flags.includes("rs_outlier") ? "Outlier" : "OK"}
                       </span>
                     ) : (
-                      <span className="text-zinc-400">Unavailable</span>
+                      <span className="text-ink-soft">Unavailable</span>
                     )}
                   </td>
                 </tr>
@@ -201,34 +222,36 @@ export function ReportView({ report }: { report: DailyReport }) {
       </section>
 
       {/* Cited Explanations */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Why sectors moved (cited sources)</h2>
-          <span className="text-xs text-zinc-500">Guardrail verified</span>
+      <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="font-serif text-xl font-normal text-ink">Why sectors moved</h2>
+          <span className="text-xs text-ink-muted">Citation guardrail active</span>
         </div>
 
         {report.explanations.length === 0 ? (
-          <p className="text-sm text-zinc-500">
-            No outlier explanations generated yet. Run the pipeline via POST /api/reports/run
-            with RSS feeds configured to fetch cited same-day coverage.
-          </p>
+          <div className="rounded-lg border border-dashed border-line bg-surface-soft/60 p-4 text-sm text-ink-muted">
+            No outlier explanations generated for this snapshot yet. Run{" "}
+            <span className="font-mono text-xs text-ink">POST /api/reports/run</span> with{" "}
+            <span className="font-mono text-xs text-ink">RSS_FEEDS</span> configured to attach
+            cited same-day sources.
+          </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {report.explanations.map((exp) => (
               <article
                 key={exp.symbol}
-                className="flex flex-col justify-between rounded-md border border-zinc-200 p-3.5 dark:border-zinc-800"
+                className="flex flex-col justify-between rounded-xl border border-line bg-canvas p-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
                       {exp.sector}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                         exp.citation_check_passed
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                          : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                          ? "bg-market-up/10 text-market-up"
+                          : "bg-accent-amber/15 text-[#8a5b14] dark:text-accent-amber"
                       }`}
                     >
                       {exp.citation_check_passed ? (
@@ -239,25 +262,23 @@ export function ReportView({ report }: { report: DailyReport }) {
                       {exp.confidence}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
-                    {exp.explanation}
-                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-body">{exp.explanation}</p>
                   {exp.guardrail_note && (
-                    <p className="mt-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                    <p className="mt-2 text-xs text-[#8a5b14] dark:text-accent-amber">
                       {exp.guardrail_note}
                     </p>
                   )}
                 </div>
 
                 {exp.citations.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-line-soft pt-3">
                     {exp.citations.map((c, idx) => (
                       <a
                         key={`${c.url}-${idx}`}
                         href={c.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded border border-zinc-200 px-2 py-0.5 text-xs text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs text-ink-body transition hover:border-accent hover:text-accent"
                       >
                         <span>{c.source}</span>
                         <ExternalLink className="h-3 w-3" />
@@ -271,32 +292,32 @@ export function ReportView({ report }: { report: DailyReport }) {
         )}
       </section>
 
-      {/* Mutual-fund lens */}
-      <section className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <h2 className="text-sm font-semibold">Mutual-fund category lens</h2>
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
+      {/* Mutual-fund lens (warm paper card) */}
+      <section className="rounded-xl border border-line bg-surface-soft p-5 sm:p-6">
+        <h2 className="font-serif text-xl font-normal text-ink">Mutual-fund category lens</h2>
+        <div className="mt-4 grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
           <div>
-            <div className="text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <div className="text-[11px] font-medium uppercase tracking-[0.1em] text-market-up">
               Generally helped by today&apos;s index moves
             </div>
-            <p className="mt-1 text-zinc-700 dark:text-zinc-300">
+            <p className="mt-1.5 leading-relaxed text-ink-body">
               {report.mutual_fund_lens.helped.length > 0
                 ? report.mutual_fund_lens.helped.join(", ")
                 : "None in available data."}
             </p>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-wider text-red-600 dark:text-red-400">
+            <div className="text-[11px] font-medium uppercase tracking-[0.1em] text-market-down">
               Generally hurt by today&apos;s index moves
             </div>
-            <p className="mt-1 text-zinc-700 dark:text-zinc-300">
+            <p className="mt-1.5 leading-relaxed text-ink-body">
               {report.mutual_fund_lens.hurt.length > 0
                 ? report.mutual_fund_lens.hurt.join(", ")
                 : "None in available data."}
             </p>
           </div>
         </div>
-        <p className="mt-3 border-t border-zinc-100 pt-2.5 text-xs text-zinc-500 dark:border-zinc-800">
+        <p className="mt-4 border-t border-line pt-3 text-xs text-ink-muted">
           {report.mutual_fund_lens.disclaimer}
         </p>
       </section>

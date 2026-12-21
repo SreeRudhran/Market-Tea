@@ -2,11 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --canvas: #faf9f5;
+  --surface: #ffffff;
+  --surface-soft: #f5f0e8;
+  --surface-card: #efe9de;
+  --surface-strong: #e8e0d2;
+  --hairline: #e6dfd8;
+  --hairline-soft: #ebe6df;
+  --ink: #141413;
+  --body: #3d3d3a;
+  --muted: #6c6a64;
+  --muted-soft: #8e8b82;
+  --accent: #cc785c;
+  --accent-active: #a9583e;
+  --up: #2d7a47;
+  --down: #c64545;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #181715;
+  --surface: #1f1e1b;
+  --surface-soft: #22201d;
+  --surface-card: #252320;
+  --surface-strong: #2e2b27;
+  --hairline: #34312c;
+  --hairline-soft: #2a2824;
+  --ink: #faf9f5;
+  --body: #dcd8d0;
+  --muted: #a09d96;
+  --muted-soft: #7f7c75;
+  --accent: #cc785c;
+  --accent-active: #dc8b70;
+  --up: #5db872;
+  --down: #e06767;
+  color-scheme: dark;
+}
+
 @layer base {
   html {
-    color-scheme: light dark;
+    background-color: var(--canvas);
+    color: var(--body);
   }
   body {
-    @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    @apply bg-canvas text-ink-body font-sans antialiased selection:bg-accent/20 selection:text-ink;
   }
+  h1, h2 {
+    @apply text-ink;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
