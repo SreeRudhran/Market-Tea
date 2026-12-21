@@ -54,7 +54,36 @@ export function ReportView({ report }: { report: DailyReport }) {
   const declining = available.filter((r) => (r.pct_change ?? 0) < 0).length;
 
   const chartRows =
-    available.length > 10 ? [...top5, ...[...bottom5].reverse()] : available;
+    range === "1d"
+      ? available.length > 10
+        ? [...top5, ...[...bottom5].reverse()]
+        : available
+      : (() => {
+          const periodAvail = (periodData?.sectors || [])
+            .filter((s) => s.return_pct !== null)
+            .map((s) => ({
+              rank: s.rank,
+              symbol: s.symbol,
+              name: s.name,
+              category: "sector" as const,
+              mf_category: "",
+              close: s.end_close,
+              prev_close: s.start_close,
+              pct_change: s.return_pct,
+              relative_strength_pp: s.relative_strength_pp,
+              status: "ok" as const,
+              outlier_flags: [],
+              source: "nse_archive",
+              is_sample: false,
+              is_synthetic: Boolean(periodData?.is_synthetic),
+            }));
+          const pTop5 = periodAvail.slice(0, 5);
+          const pBot5 = [...periodAvail].reverse().slice(0, 5);
+          return periodAvail.length > 10 ? [...pTop5, ...[...pBot5].reverse()] : periodAvail;
+        })();
+
+  const activeRangeLabel =
+    HOME_RANGES.find((o) => o.key === range)?.label || "Today";
 
   return (
     <div className="space-y-8">
@@ -231,28 +260,19 @@ export function ReportView({ report }: { report: DailyReport }) {
         </div>
       </div>
 
-      {/* Bar Chart (Top 5 vs Bottom 5) */}
+      {/* Bar Chart (Top 5 vs Bottom 5) + Unified Timeframe Filter */}
       <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-serif text-xl font-normal text-ink">
-            {available.length > 10 ? "Top 5 vs bottom 5 sector moves" : "Daily move by sector"}
-          </h2>
-          <span className="text-xs text-ink-muted">Daily % change</span>
-        </div>
-        <SectorChart rows={chartRows} />
-      </section>
-
-      {/* Full Ranked Table (with Today / 1W / 1M / 3M / 6M / 1Y filter pills) */}
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-serif text-xl font-normal text-ink">Full sector ranking</h2>
+            <h2 className="font-serif text-xl font-normal text-ink">
+              Top 5 vs bottom 5 sector moves
+            </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
               {range === "1d"
-                ? "Daily move · Click a sector for 60-day history"
+                ? "Daily % change · Controls chart and ranking table below"
                 : periodData
-                ? `${periodData.label}: ${periodData.start_date} to ${periodData.end_date} (${periodData.trading_days} trading days)`
-                : "Click a sector for history"}
+                ? `${periodData.label} return (${periodData.start_date} to ${periodData.end_date}) · Nifty 50: ${fmtPct(periodData.benchmark_return_pct)}`
+                : `Loading ${activeRangeLabel} performance...`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface-soft p-1">
@@ -270,6 +290,27 @@ export function ReportView({ report }: { report: DailyReport }) {
                 {opt.label}
               </button>
             ))}
+          </div>
+        </div>
+        <div className={rangeLoading ? "opacity-60 transition" : "transition"}>
+          <SectorChart rows={chartRows} />
+        </div>
+      </section>
+
+      {/* Full Ranked Table (synced with filter above) */}
+      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex items-baseline justify-between border-b border-line px-5 py-4">
+          <div>
+            <h2 className="font-serif text-xl font-normal text-ink">
+              Full sector ranking ({activeRangeLabel})
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {range === "1d"
+                ? "Daily move · Click a sector for 60-day history"
+                : periodData
+                ? `${periodData.label}: ${periodData.start_date} to ${periodData.end_date} (${periodData.trading_days} trading days)`
+                : "Click a sector for history"}
+            </p>
           </div>
         </div>
         <div className={`max-h-[580px] overflow-x-auto overflow-y-auto ${rangeLoading ? "opacity-60" : ""}`}>
@@ -373,7 +414,7 @@ export function ReportView({ report }: { report: DailyReport }) {
       <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="font-serif text-xl font-normal text-ink">Why sectors moved</h2>
-          <span className="text-xs text-ink-muted">Citation guardrail active</span>
+          <span className="text-xs text-ink-muted">Today&apos;s session · Citation guardrail active</span>
         </div>
 
         {report.explanations.length === 0 ? (
@@ -442,7 +483,10 @@ export function ReportView({ report }: { report: DailyReport }) {
 
       {/* Mutual-fund lens */}
       <section className="rounded-xl border border-line bg-surface-soft p-5 sm:p-6">
-        <h2 className="font-serif text-xl font-normal text-ink">Mutual-fund category lens</h2>
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-serif text-xl font-normal text-ink">Mutual-fund category lens</h2>
+          <span className="text-xs text-ink-muted">Today&apos;s session</span>
+        </div>
         <div className="mt-4 grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-[0.1em] text-market-up">
