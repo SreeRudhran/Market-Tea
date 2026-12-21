@@ -3,9 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Copy, AlertTriangle, ExternalLink, ShieldCheck, ShieldAlert } from "lucide-react";
-import type { DailyReport } from "@/lib/types";
-import { fmtPct, fmtPp } from "@/lib/api";
+import type { DailyReport, PeriodPerformance } from "@/lib/types";
+import { fetchPeriodPerformance, fmtPct, fmtPp } from "@/lib/api";
 import { SectorChart } from "./SectorChart";
+
+const HOME_RANGES: { key: "1d" | "1w" | "1m" | "3m" | "6m" | "1y"; label: string }[] = [
+  { key: "1d", label: "Today" },
+  { key: "1w", label: "1W" },
+  { key: "1m", label: "1M" },
+  { key: "3m", label: "3M" },
+  { key: "6m", label: "6M" },
+  { key: "1y", label: "1Y" },
+];
 
 function moveColor(val: number | null | undefined): string {
   if (val === null || val === undefined) return "text-ink-soft";
@@ -16,6 +25,21 @@ function moveColor(val: number | null | undefined): string {
 
 export function ReportView({ report }: { report: DailyReport }) {
   const [copied, setCopied] = useState(false);
+  const [range, setRange] = useState<"1d" | "1w" | "1m" | "3m" | "6m" | "1y">("1d");
+  const [periodData, setPeriodData] = useState<PeriodPerformance | null>(null);
+  const [rangeLoading, setRangeLoading] = useState(false);
+
+  const handleRangeChange = async (next: "1d" | "1w" | "1m" | "3m" | "6m" | "1y") => {
+    setRange(next);
+    if (next === "1d") return;
+    setRangeLoading(true);
+    try {
+      const data = await fetchPeriodPerformance(next);
+      setPeriodData(data);
+    } finally {
+      setRangeLoading(false);
+    }
+  };
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(report.digest_text);
@@ -218,66 +242,130 @@ export function ReportView({ report }: { report: DailyReport }) {
         <SectorChart rows={chartRows} />
       </section>
 
-      {/* Full Ranked Table (all 20 sectors) */}
+      {/* Full Ranked Table (with Today / 1W / 1M / 3M / 6M / 1Y filter pills) */}
       <section className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="flex items-baseline justify-between border-b border-line px-5 py-4">
-          <h2 className="font-serif text-xl font-normal text-ink">Full sector ranking</h2>
-          <span className="text-xs text-ink-muted">Click a sector for 60-day history</span>
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-serif text-xl font-normal text-ink">Full sector ranking</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {range === "1d"
+                ? "Daily move · Click a sector for 60-day history"
+                : periodData
+                ? `${periodData.label}: ${periodData.start_date} to ${periodData.end_date} (${periodData.trading_days} trading days)`
+                : "Click a sector for history"}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface-soft p-1">
+            {HOME_RANGES.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => handleRangeChange(opt.key)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  range === opt.key
+                    ? "bg-accent text-white"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="max-h-[580px] overflow-x-auto overflow-y-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
-              <tr>
-                <th className="px-5 py-3">Rank</th>
-                <th className="px-5 py-3">Sector</th>
-                <th className="px-5 py-3 text-right">Close</th>
-                <th className="px-5 py-3 text-right">% Change</th>
-                <th className="px-5 py-3 text-right">vs Nifty 50</th>
-                <th className="px-5 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft">
-              {report.rankings.map((r) => (
-                <tr key={r.symbol} className="transition hover:bg-surface-soft/60">
-                  <td className="px-5 py-3 font-mono text-xs tabular-nums text-ink-soft">
-                    {r.rank ?? "—"}
-                  </td>
-                  <td className="px-5 py-3 font-medium text-ink">
-                    <Link
-                      href={`/sectors/${r.symbol}`}
-                      className="underline-offset-4 hover:text-accent hover:underline"
-                    >
-                      {r.name}
-                    </Link>
-                  </td>
-                  <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink-body">
-                    {r.close !== null ? r.close.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "—"}
-                  </td>
-                  <td className={`px-5 py-3 text-right font-mono font-medium tabular-nums ${moveColor(r.pct_change)}`}>
-                    {fmtPct(r.pct_change)}
-                  </td>
-                  <td className={`px-5 py-3 text-right font-mono text-xs tabular-nums ${moveColor(r.relative_strength_pp)}`}>
-                    {fmtPp(r.relative_strength_pp)}
-                  </td>
-                  <td className="px-5 py-3 text-xs">
-                    {r.status === "ok" ? (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                          r.outlier_flags.includes("rs_outlier")
-                            ? "bg-accent/15 text-accent-active dark:text-accent"
-                            : "bg-surface-card text-ink-body"
-                        }`}
-                      >
-                        {r.outlier_flags.includes("rs_outlier") ? "Outlier" : "OK"}
-                      </span>
-                    ) : (
-                      <span className="text-ink-soft">Unavailable</span>
-                    )}
-                  </td>
+        <div className={`max-h-[580px] overflow-x-auto overflow-y-auto ${rangeLoading ? "opacity-60" : ""}`}>
+          {range === "1d" ? (
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                <tr>
+                  <th className="px-5 py-3">Rank</th>
+                  <th className="px-5 py-3">Sector</th>
+                  <th className="px-5 py-3 text-right">Close</th>
+                  <th className="px-5 py-3 text-right">% Change</th>
+                  <th className="px-5 py-3 text-right">vs Nifty 50</th>
+                  <th className="px-5 py-3">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {report.rankings.map((r) => (
+                  <tr key={r.symbol} className="transition hover:bg-surface-soft/60">
+                    <td className="px-5 py-3 font-mono text-xs tabular-nums text-ink-soft">
+                      {r.rank ?? "—"}
+                    </td>
+                    <td className="px-5 py-3 font-medium text-ink">
+                      <Link
+                        href={`/sectors/${r.symbol}`}
+                        className="underline-offset-4 hover:text-accent hover:underline"
+                      >
+                        {r.name}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink-body">
+                      {r.close !== null ? r.close.toLocaleString("en-IN", { minimumFractionDigits: 2 }) : "—"}
+                    </td>
+                    <td className={`px-5 py-3 text-right font-mono font-medium tabular-nums ${moveColor(r.pct_change)}`}>
+                      {fmtPct(r.pct_change)}
+                    </td>
+                    <td className={`px-5 py-3 text-right font-mono text-xs tabular-nums ${moveColor(r.relative_strength_pp)}`}>
+                      {fmtPp(r.relative_strength_pp)}
+                    </td>
+                    <td className="px-5 py-3 text-xs">
+                      {r.status === "ok" ? (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            r.outlier_flags.includes("rs_outlier")
+                              ? "bg-accent/15 text-accent-active dark:text-accent"
+                              : "bg-surface-card text-ink-body"
+                          }`}
+                        >
+                          {r.outlier_flags.includes("rs_outlier") ? "Outlier" : "OK"}
+                        </span>
+                      ) : (
+                        <span className="text-ink-soft">Unavailable</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 border-b border-line bg-surface-soft text-[11px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                <tr>
+                  <th className="px-5 py-3">Rank</th>
+                  <th className="px-5 py-3">Sector (High → Low)</th>
+                  <th className="px-5 py-3 text-right">Return</th>
+                  <th className="px-5 py-3 text-right">vs Nifty 50</th>
+                  <th className="px-5 py-3 text-right">Days</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-soft">
+                {(periodData?.sectors || []).map((s) => (
+                  <tr key={s.symbol} className="transition hover:bg-surface-soft/60">
+                    <td className="px-5 py-3 font-mono text-xs tabular-nums text-ink-soft">
+                      {s.rank ?? "—"}
+                    </td>
+                    <td className="px-5 py-3 font-medium text-ink">
+                      <Link
+                        href={`/sectors/${s.symbol}`}
+                        className="underline-offset-4 hover:text-accent hover:underline"
+                      >
+                        {s.name}
+                      </Link>
+                    </td>
+                    <td className={`px-5 py-3 text-right font-mono font-medium tabular-nums ${moveColor(s.return_pct)}`}>
+                      {fmtPct(s.return_pct)}
+                    </td>
+                    <td className={`px-5 py-3 text-right font-mono text-xs tabular-nums ${moveColor(s.relative_strength_pp)}`}>
+                      {fmtPp(s.relative_strength_pp)}
+                    </td>
+                    <td className="px-5 py-3 text-right font-mono text-xs tabular-nums text-ink-muted">
+                      {s.trading_days}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
 

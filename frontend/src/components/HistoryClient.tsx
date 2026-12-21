@@ -7,11 +7,12 @@ import type { DailyReport, PeriodPerformance, ReportListItem } from "@/lib/types
 import { fetchPeriodPerformance, fetchReportByDate, fmtPct, fmtPp } from "@/lib/api";
 import { ReportView } from "./ReportView";
 
-const RANGES: { key: "1w" | "1m" | "3m" | "all"; label: string }[] = [
+const RANGES: { key: "1w" | "1m" | "3m" | "6m" | "1y"; label: string }[] = [
   { key: "1w", label: "1W" },
   { key: "1m", label: "1M" },
   { key: "3m", label: "3M" },
-  { key: "all", label: "All" },
+  { key: "6m", label: "6M" },
+  { key: "1y", label: "1Y" },
 ];
 
 function moveColor(val: number | null | undefined): string {
@@ -30,7 +31,7 @@ export function HistoryClient({
   initialReport: DailyReport | null;
   initialPerf: PeriodPerformance | null;
 }) {
-  const [activeRange, setActiveRange] = useState<"1w" | "1m" | "3m" | "all">("1m");
+  const [activeRange, setActiveRange] = useState<"1w" | "1m" | "3m" | "6m" | "1y">("1m");
   const [perf, setPerf] = useState<PeriodPerformance | null>(initialPerf);
   const [perfLoading, setPerfLoading] = useState(false);
 
@@ -39,7 +40,7 @@ export function HistoryClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadRange = async (key: "1w" | "1m" | "3m" | "all") => {
+  const loadRange = async (key: "1w" | "1m" | "3m" | "6m" | "1y") => {
     setActiveRange(key);
     setPerfLoading(true);
     try {
