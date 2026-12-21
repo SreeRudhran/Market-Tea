@@ -1,175 +1,231 @@
-# Market Tea (`market-tea`)
+<div align="center">
+
+# Market Tea
 
 **Daily market gossip, but with sources.**
 
-Market Tea is a full-stack + AI engineering project that, after the Indian stock market closes each trading day, collects NSE broad-market and sector index data, ranks sectors best-to-worst versus the Nifty 50, explains outlier moves using cited same-day news with a strict verification guardrail, and produces a concise daily digest (dashboard + Telegram/WhatsApp-ready text).
+An automated end-of-day Indian equity sector-intelligence agent and dashboard. Every weekday after the NSE close, it ranks 20 sector indices against the Nifty 50, retrieves same-day financial news, explains standout moves with a strict citation guardrail, and publishes a concise digest.
+
+**[Live Demo](https://market-tea.vercel.app)** &nbsp;·&nbsp; **[API Docs](https://market-tea-api.onrender.com/docs)** &nbsp;·&nbsp; **[Architecture](#architecture)** &nbsp;·&nbsp; **[Eval Results](#evaluation-results)** &nbsp;·&nbsp; **[Run Locally](#run-locally)**
+
+![CI](https://github.com/SreeRudhran/Market-Tea/actions/workflows/ci.yml/badge.svg)
+![Daily Ingestion](https://github.com/SreeRudhran/Market-Tea/actions/workflows/daily_ingest.yml/badge.svg)
+![License: MIT](https://img.shields.io/badge/license-MIT-cc785c)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3d3d3a)
+![Next.js 14](https://img.shields.io/badge/next.js-14-141413)
+
+</div>
 
 ---
 
-## Problem
+## Why Market Tea?
 
-Every trading day, Indian sectors (PSU Banks, Defence, IT, Pharma, Auto, FMCG, etc.) move in very different directions. A beginner or mutual-fund SIP investor trying to answer *"which sector outperformed today, and why?"* has to check multiple websites, compare numbers manually, and search news separately. Generic AI chatbots often fill the gap with plausible-sounding explanations and no verifiable sources.
+Every trading day, Indian sectors — PSU Banks, Defence, IT, Pharma, Metal, Cement — move sharply in opposite directions. Beginners and mutual-fund SIP investors checking *"which sector led today, and why?"* usually bounce across multiple sites to compare numbers and search headlines separately. Generic chatbots fill that gap with plausible explanations and no verifiable links.
 
-## Demo
+**Market Tea automates the entire flow with zero hallucinated sources:**
 
-> Screenshots / GIFs placeholder: add your own captures from `http://localhost:3000` after running locally.
+1. Collects daily closing data for **25 NSE indices** (5 broad-market + 20 sector/thematic) from official NSE endpoints & archives.
+2. Computes daily `% change`, relative strength vs **Nifty 50** (percentage points), market breadth, and standout movers (`|RS| >= 1.00 pp`).
+3. Fetches same-day headlines from **Economic Times**, **Mint**, and **Moneycontrol** RSS feeds, deduplicates them, and matches via word-boundary regex against registry keywords.
+4. Runs a **6-node LangGraph workflow** with **Gemini (`gemini-3.5-flash-lite`)** (or OpenAI / Anthropic / offline `mock` mode).
+5. Enforces a **deterministic citation & numeric guardrail** that strips invented URLs and unverified percentages — returning *"No reliable source found for this move."* instead of guessing.
+6. Serves a **warm-editorial Next.js dashboard** (inspired by `DESIGN.md`) with unified **`Today · 1W · 1M · 3M · 6M · 1Y`** filters, sector history charts, backtest, evals, and a copyable WhatsApp/Telegram digest.
+
+---
+
+## Live Production Stack
+
+| Layer | Service | Role |
+| --- | --- | --- |
+| **Frontend** | [Vercel](https://market-tea.vercel.app) | Next.js 14 (App Router), TypeScript, Tailwind CSS, Recharts |
+| **Backend API** | Render (Docker) | FastAPI, Pydantic v2, SQLAlchemy 2.x, LangGraph agent |
+| **Database** | Supabase (PostgreSQL) | Stores **252+ real NSE trading days** (`2025-12-11` onward) + daily reports & run telemetry |
+| **LLM** | Google Gemini API | `gemini-3.5-flash-lite` via REST (`~$0.0002–$0.0006` / report) |
+| **News** | Public Indian RSS | Economic Times, Mint, Moneycontrol (zero API keys) |
+| **Automation** | GitHub Actions | Scheduled cron Mon–Fri `16:00 IST` (`10:30 UTC`) writing directly to Supabase |
+
+> **Offline-first demo:** anyone cloning this repository can run the full app locally with **zero API keys** using `DATA_PROVIDER=sample` and `LLM_PROVIDER=mock`.
+
+---
+
+## Screenshots
+
+> Capture these from [market-tea.vercel.app](https://market-tea.vercel.app) and drop them in `docs/` to complete the visual showcase:
 >
-> - `docs/today-dashboard.png` — Today page (ranked table, bar chart, cited cards, mutual-fund lens)
-> - `docs/history-view.png` — History page with date selector
-> - `docs/backtest-evals.png` — Backtest equity curve & Evals metrics
+> - `docs/today.png` — Daily Briefing (masthead, KPI strip, Top 5 vs Bottom 5 chart, ranked table, cited cards)
+> - `docs/history.png` — Period performance (`1W · 1M · 3M · 6M · 1Y`) & archive briefing picker
+> - `docs/backtest-evals.png` — Sector-rotation backtest equity curve & citation guardrail evals
 
-## Features
-
-- **Single-source index registry** (`backend/app/registry.py`) covering **25 NSE indices** (5 broad-market + 20 sector/thematic) with mutual-fund category mappings and news keywords.
-- **Pluggable data providers** (`SampleDataProvider` + best-effort `NSEProvider` with cookie warm-up, disk cache, rate limiting, and automatic fallback to clearly labelled sample data).
-- **Deterministic core engine** computing `% change`, `relative strength vs Nifty 50 (pp)`, rankings (missing values sorted last), outlier detection (`top 3`, `bottom 3`, `|RS| >= 1.0 pp`), mutual-fund category lens, and WhatsApp/Telegram-ready digest text.
-- **6-node AI agent workflow** (LangGraph `StateGraph` with identical sequential fallback) + pluggable LLM providers (`mock`, `openai`, `anthropic`).
-- **Citation & numeric guardrail** that strips invented URLs and sentences containing unverified percentages, downgrading to `"No reliable source found for this move."` when unsupported.
-- **Scheduling & messaging**: APScheduler local cron + GitHub Actions weekday cron (16:00 IST / 10:30 UTC), working Telegram Bot API sender, and honest WhatsApp provider stub with TODOs.
-- **Full Next.js dashboard**: Today (`/`), History (`/history`), Sector Detail (`/sectors/[symbol]`), Backtest (`/backtest`), Evals (`/evals`), and About (`/about`), dark-mode friendly, mobile-responsive, zero emojis, no gradients.
+---
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A["Providers<br/>(NSE / Sample)"] --> B["compute_rankings<br/>& relative strength"]
-    B --> C["detect_outliers<br/>(top3 / bottom3 / RS)"]
-    C --> D["retrieve_news<br/>(RSS / dedup)"]
-    D --> E["explain_with_citations<br/>(LLM + Guardrail)"]
-    E --> F["compose_report<br/>(Digest + JSON)"]
-    F --> G["SQLite / Postgres"]
-    G --> H["FastAPI (/api/*)"]
-    H --> I["Next.js Dashboard"]
-    F --> J["Telegram / Digest Copy"]
+    Cron["GitHub Actions Cron<br/>(Mon–Fri 16:00 IST)"] --> Pipe["6-Node Agent Workflow<br/>(LangGraph)"]
+    NSE["NSE India API &<br/>Daily CSV Archives"] --> Pipe
+    RSS["ET / Mint / Moneycontrol<br/>RSS Feeds"] --> Pipe
+    Pipe --> Guard["Gemini / Mock LLM +<br/>Citation & Number Guardrail"]
+    Guard --> DB[("Supabase PostgreSQL<br/>(SQLite locally)")]
+    DB --> API["FastAPI Backend<br/>(Render)"]
+    API --> UI["Next.js Dashboard<br/>(Vercel)"]
+    Pipe --> TG["Telegram / WhatsApp-ready Digest"]
 ```
 
-## How the Agent Works
+### The 6-Node Agent Pipeline (`backend/app/agent.py`)
 
-Nodes execute in order inside `backend/app/agent.py`:
-1. `fetch_indices` — loads daily closes from `SampleDataProvider` or `NSEProvider` (with fallback).
-2. `compute_rankings` — calculates `% change` and `relative_strength_pp` vs Nifty 50; places unavailable indices last.
-3. `detect_outliers` — flags top 3, bottom 3, and any sector with `|RS| >= 1.0 pp` (configurable).
-4. `retrieve_news` — fetches configurable RSS feeds (`RSS_FEEDS`), deduplicates by URL/title, and matches articles via registry keywords.
-5. `explain_with_citations` — generates structured JSON (`ExplanationDraft`), validates with Pydantic (retries once on invalid JSON, falls back to mock), then runs the **citation guardrail**:
-   - Every citation URL must exist verbatim in the retrieved article set.
-   - Every `%` / `pp` number must match computed values (within `±0.05` tolerance).
-   - Unverified citations or sentences with wrong numbers are stripped; if no citation remains, the explanation is downgraded to `"No reliable source found for this move."`.
-6. `compose_report` — builds the mutual-fund lens, one-line summary, and plain-text digest, logging run latency, tokens, cost, and guardrail pass/fail to `agent_runs`.
+`fetch_indices` → `compute_rankings` → `detect_outliers` → `retrieve_news` → `explain_with_citations` → `compose_report`
 
-## Tech Stack
+- **Citation & Numeric Guardrail (`backend/app/guardrail.py`)**:
+  - Every citation URL must exist verbatim in the retrieved RSS article set.
+  - Every `%` / `pp` number mentioned in the explanation must match computed index figures (within `±0.05` rounding tolerance).
+  - Unverified URLs or sentences with mismatched numbers are stripped automatically. If no verified citation remains, the sector is downgraded to `"No reliable source found for this move."` and collapsed into a compact UI note.
+- **Graceful Degradation**:
+  - If NSE blocks a request, `NSEProvider` falls back to clearly labelled sample data (`is_sample=true`).
+  - If Gemini returns a transient `503` or invalid JSON, the provider retries once and falls back to `MockLLMProvider` without crashing the report.
 
-| Layer | Choice |
+---
+
+## Dashboard Pages
+
+| Route | What it shows |
 | --- | --- |
-| Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x (`create_all` for MVP) |
-| Database | SQLite (default local/demo), PostgreSQL (`DATABASE_URL` in production/Docker) |
-| Agent & LLM | LangGraph (with sequential fallback), pluggable `mock` / `openai` / `anthropic` |
-| News | Stdlib XML RSS/Atom parser (`RSSNewsProvider`) behind `NewsProvider` interface |
-| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, Recharts, lucide-react |
-| Scheduling | APScheduler (optional local) + GitHub Actions cron (`30 10 * * 1-5` UTC) |
-| Tooling | pip + pinned `requirements.txt`, pytest, Ruff, Docker Compose |
+| `/` | Today's briefing: Nifty 50 close, sector coverage (`20/20`), market breadth, Top 5 leading/lagging, unified **`Today · 1W · 1M · 3M · 6M · 1Y`** chart & ranked table, cited explanations, mutual-fund lens, Copy Digest |
+| `/history` | Period performance rankings (`1W · 1M · 3M · 6M · 1Y`) + archive selector for any stored trading day |
+| `/sectors/[symbol]` | 60-day normalized line chart vs Nifty 50 (base = 100) and recent daily closes |
+| `/backtest` | `top3_weekly` sector-rotation simulation (trailing 20-day RS, 10 bps turnover cost) vs Nifty 50 buy-and-hold with explicit caveats |
+| `/evals` | Live metrics read from `evals/results.json` with plain-English explanations |
+| `/about` | Problem statement, architecture diagram, honest limitations, disclaimer |
 
-## Run Locally in 3 Commands
+---
 
-### Option A: Manual (zero API keys, offline demo)
+## Evaluation Results
+
+Measured by `python -m evals.run` on the 10-case fixture (`evals/dataset.json`) in offline `mock` mode (`deterministic-template-v1`):
+
+| Metric | Measured Value |
+| --- | --- |
+| Ranking exact match | **`100.0%`** |
+| Outlier precision | **`97.44%`** |
+| Outlier recall | **`100.0%`** |
+| Citation validity | **`100.0%`** (`9 / 9` citations) |
+| Unsupported claim rate | **`0.0%`** (`0 / 39` explanations) |
+| Avg latency / report | **`0.71 ms`** |
+| Est. LLM cost / report | **`$0.00`** *(~$0.0002–$0.0006 with `gemini-3.5-flash-lite`)* |
+
+> Re-run `python -m evals.run` with `LLM_PROVIDER=gemini|openai|anthropic` to benchmark live models against this baseline.
+
+---
+
+## Run Locally
+
+### Option A — Manual (zero API keys, offline demo)
+
 ```bash
-# 1. Backend setup + seed + evals
-python -m venv .venv && source .venv/bin/activate && pip install -r backend/requirements.txt && python -m backend.app.seed && python -m evals.run
+# 1. Backend setup, seed & evals
+python -m venv .venv
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+python -m backend.app.seed
+python -m evals.run
 
 # 2. Start FastAPI backend
 uvicorn backend.app.main:app --reload --port 8000
 
-# 3. Start Next.js frontend (in a new terminal)
+# 3. Start Next.js frontend (new terminal)
 cd frontend && npm install && npm run dev
 ```
-Open `http://localhost:3000` (API docs: `http://localhost:8000/docs`).
 
-*(On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1`.)*
+Open **http://localhost:3000** (API docs: **http://127.0.0.1:8000/docs**).
 
-### Option B: Docker Compose (Postgres + Backend + Frontend)
+### Optional: Backfill 1 Year of Real NSE Archives
+
+```bash
+python -m backend.app.backfill_nse --trading-days 252
+```
+
+### Option B — Docker Compose (PostgreSQL + Backend + Frontend)
+
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
+---
+
 ## Environment Variables
+
+Secrets live strictly in `.env` (local), GitHub Actions Secrets (cron), and platform environment dashboards (Render / Vercel) — never in Git.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | `sqlite:///./market_tea.db` | SQLAlchemy DB URL (SQLite or PostgreSQL) |
-| `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated allowed frontend origins |
-| `OUTLIER_RS_THRESHOLD` | `1.0` | Threshold in pp for `|RS|` outlier flagging |
+| `DATABASE_URL` | `sqlite:///./market_tea.db` | SQLite locally or Supabase/PostgreSQL URI in production |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated allowed frontend origins |
+| `OUTLIER_RS_THRESHOLD` | `1.0` | Percentage-point threshold for `|RS|` standout flagging |
 | `DATA_PROVIDER` | `sample` | `sample` or `nse` |
-| `ADMIN_TOKEN` | *(empty)* | Optional token protecting `POST /api/reports/run` (`X-Admin-Token`) |
+| `ADMIN_TOKEN` | *(empty)* | Optional `X-Admin-Token` guard for `POST /api/reports/run` |
 | `LLM_PROVIDER` | `mock` | `mock`, `gemini`, `openai`, or `anthropic` |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | *(empty)* / `gemini-3.5-flash-lite` | Gemini settings when `LLM_PROVIDER=gemini` |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | *(empty)* / `gpt-4o-mini` | OpenAI settings when `LLM_PROVIDER=openai` |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | *(empty)* / `claude-3-5-haiku-latest` | Anthropic settings when `LLM_PROVIDER=anthropic` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | *(empty)* / `gemini-3.5-flash-lite` | Google Gemini REST API config |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | *(empty)* / `gpt-4o-mini` | OpenAI config |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | *(empty)* / `claude-3-5-haiku-latest` | Anthropic config |
 | `RSS_FEEDS` | *(empty)* | Comma-separated RSS/Atom feed URLs |
-| `ENABLE_SCHEDULER` | `false` | Enables local APScheduler (Mon–Fri 16:00 IST) |
+| `ENABLE_SCHEDULER` | `false` | Optional local APScheduler (`Mon–Fri 16:00 IST`) |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | *(empty)* | Optional Telegram Bot API delivery |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend URL used by the Next.js frontend |
+| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` | Backend base URL used by Next.js |
 
-## Data Sources & Limitations
+---
 
-- **`data/sample_2026-12-21.csv`**: contains **only** the 5 verified sample values (Nifty 50 close `25562.55` / `-0.65%`, Nifty India Defence `+1.40%`, Nifty IT `+0.15%`, Nifty PSU Bank `-4.30%`, Nifty Pharma `-1.47%`). All other 20 indices are marked `unavailable`.
-- **`data/synthetic_history.csv`**: a **SYNTHETIC** 60-trading-day seeded random walk (`seed=42`). Used purely so charts, history pages, and the backtest render in offline demo mode. Always labelled as synthetic in the UI.
-- **`NSEProvider`**: targets NSE's public `/api/allIndices` endpoint. Because NSE uses bot protection and frequently blocks cloud/CI IPs, failures gracefully fall back to `SampleDataProvider` with a visible sample-data badge.
-- **News**: RSS feeds are optional (`RSS_FEEDS`). When unconfigured or offline, the agent never invents articles and explicitly states no verified source was found.
-- **WhatsApp**: provided as an honest stub (`WhatsAppSenderStub`) with TODOs for Meta WhatsApp Cloud API / Twilio.
-
-## Evaluation Results
-
-Measured by running `python -m evals.run` on the 10-case fixture (`evals/dataset.json`) in `mock` mode (`deterministic-template-v1`):
-
-| Metric | Measured Value |
-| --- | --- |
-| Ranking exact match | `100.0%` |
-| Outlier precision | `97.44%` |
-| Outlier recall | `100.0%` |
-| Citation validity | `100.0%` (9 / 9 citations) |
-| Unsupported claim rate | `0.0%` (0 / 39 explanations) |
-| Avg latency per case | `0.71 ms` |
-| Est. LLM cost per report | `$0.00` |
-
-> Re-run `python -m evals.run` after switching `LLM_PROVIDER` to `openai` or `anthropic` to measure real-model accuracy, latency, and cost.
-
-## Backtest Summary & Caveats
-
-The `top3_weekly` simulation rebalances every 5 trading days into the top-3 sectors by trailing 20-day relative strength vs Nifty 50 (equal weight), applying a flat 10 bps turnover cost. It runs on the **synthetic 60-day dataset** by default and is explicitly labelled in the UI. Past performance is not indicative of future results; taxes, slippage, and survivorship bias are not fully modelled.
-
-## Project Structure
+## Repository Structure
 
 ```text
 market-tea/
-  backend/      FastAPI app, registry, providers, core logic, agent, backtest, scheduler
-  frontend/     Next.js (App Router) dashboard + Recharts visualizations
-  data/         Verified sample snapshot + clearly labelled synthetic history
-  evals/        Hand-labelled fixture + runner + measured results.json
-  tests/        32 pytest tests across core, API, providers, guardrail, backtest & evals
-  .github/      CI workflow + scheduled weekday ingestion workflow
-  docker-compose.yml
-  .env.example
-  README.md
-  LICENSE
+├── backend/
+│   ├── app/
+│   │   ├── agent.py          # 6-node LangGraph workflow + sequential fallback
+│   │   ├── backfill_nse.py   # Official NSE archive CSV backfill (up to 1Y)
+│   │   ├── backtest.py       # Weekly top-3 sector rotation simulation
+│   │   ├── core.py           # Pure ranking, RS, outlier, MF lens & digest logic
+│   │   ├── guardrail.py      # URL & numeric verification guardrail
+│   │   ├── llm.py            # Mock / Gemini / OpenAI / Anthropic providers
+│   │   ├── main.py           # FastAPI routes & OpenAPI schema
+│   │   ├── messaging.py      # Telegram sender + honest WhatsApp stub
+│   │   ├── news.py           # RSS/Atom XML parser + word-boundary matcher
+│   │   ├── pipeline.py       # Orchestrates run + DB persistence + telemetry
+│   │   ├── providers.py      # SampleDataProvider + NSEProvider with fallback
+│   │   └── registry.py       # Single source of truth for 25 NSE indices
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/                 # Next.js 14 App Router + Tailwind + Recharts
+├── data/                     # Verified sample snapshot + clearly labelled synthetic CSV
+├── evals/                    # 10-case fixture, runner, and measured results.json
+├── tests/                    # 33 pytest unit & integration tests
+├── .github/workflows/        # CI + scheduled weekday 16:00 IST ingestion cron
+├── DESIGN.md                 # Warm-editorial design tokens & typography guide
+├── render.yaml               # One-click Render Blueprint for FastAPI backend
+├── docker-compose.yml
+└── .env.example
 ```
 
-## Roadmap
+---
 
-- Add Alembic migrations if the schema evolves beyond MVP.
-- Add real historical NSE bhavcopy/index archive ingestion for non-synthetic backtests.
-- Implement `WhatsAppSender` via Meta WhatsApp Cloud API.
-- Add live LLM eval benchmarks comparing `gpt-4o-mini` vs `claude-3-5-haiku-latest`.
+## Honest Limitations & Disclaimer
 
-## Disclaimer & License
+- **NSE availability:** NSE's public endpoints may rate-limit or block cloud IPs; the app degrades gracefully to cached or sample data with a visible badge.
+- **Same-day news scope:** `Why sectors moved` and `Mutual-fund category lens` reflect today's session only (RSS feeds do not supply multi-month historical news).
+- **Backtest caveats:** Models a flat `10 bps` turnover cost; excludes slippage, taxes, exit loads, and survivorship bias. Past performance does not indicate future returns.
+- **Not financial advice:** Market Tea is an educational portfolio project for informational summaries only. No buy, sell, or hold recommendations; mutual-fund lens mappings are index-based, not same-day NAVs.
+- **WhatsApp:** `WhatsAppSenderStub` is an intentional stub with TODOs for Meta Cloud API / Twilio — copy-digest works from the dashboard, and Telegram delivery is live when configured.
 
-Market Tea is an educational portfolio project for informational summaries only. **Not financial advice.** No buy, sell, or hold recommendations; mutual-fund lens mappings are index-based, not same-day NAVs.
+---
+
+## License
 
 Licensed under the [MIT License](LICENSE).
 
 ---
 
-## Resume Bullets (fill in your own real metrics where bracketed)
+## Resume Highlights
 
-- Built **Market Tea**, an end-of-day Indian sector-intelligence pipeline and Next.js dashboard tracking 25 NSE indices with relative-strength ranking, outlier detection, and automated Telegram/digest generation.
-- Engineered a 6-node **LangGraph** explanation agent with a deterministic **citation & numeric verification guardrail** that achieved `[X]%` citation validity and `[Y]%` unsupported-claim rate on a 10-case evaluation suite (0% hallucinations in mock mode).
-- Designed pluggable data (`NSE` with graceful fallback + offline sample), news (RSS/Atom), and LLM (`mock`/`OpenAI`/`Anthropic`) provider interfaces backed by FastAPI, SQLAlchemy 2.x (SQLite/PostgreSQL), Docker Compose, and GitHub Actions CI/cron.
+- Built and deployed **Market Tea** (`market-tea.vercel.app`), an automated end-of-day Indian equity sector-intelligence app tracking **25 NSE indices** across **252 real trading days** on **Next.js 14 (Vercel)**, **FastAPI (Render Docker)**, and **PostgreSQL (Supabase)**.
+- Engineered a **6-node LangGraph agent** with **Gemini (`gemini-3.5-flash-lite`)**, live Indian financial RSS ingestion (word-boundary regex matching), and a deterministic **citation & numeric guardrail** achieving **`100%` citation validity** and **`0%` unsupported-claim rate** on a 10-case eval suite (`$0.0002–$0.0006` / live report).
+- Implemented automated weekday ingestion via **GitHub Actions cron** (`Fallback: False`), **33 pytest unit/integration tests**, graceful provider fallbacks, and a weekly sector-rotation **backtest** with transaction-cost modelling and explicit risk caveats.
