@@ -14,7 +14,7 @@ from backend.app.config import REPO_ROOT, settings
 from backend.app.db import get_db, init_db
 from backend.app.models import AgentRunRow, DailyReportRow, IndexCloseRow
 from backend.app.pipeline import run_daily_pipeline
-from backend.app.registry import INDICES, get_index
+from backend.app.registry import BENCHMARK_SYMBOL, INDICES, SECTOR_INDICES, get_index
 from backend.app.scheduler import start_scheduler
 from backend.app.schemas import (
     AgentRunOut,
@@ -24,6 +24,8 @@ from backend.app.schemas import (
     HistoryPointOut,
     IndexHistoryOut,
     IndexOut,
+    PeriodPerformanceOut,
+    PeriodSectorOut,
     ReportListItemOut,
     RunPipelineOut,
     SendResultOut,
@@ -223,6 +225,108 @@ def get_latest_evals() -> dict:
             detail="No evaluation results yet. Run `python -m evals.run` first.",
         )
     return json.loads(results_path.read_text(encoding="utf-8"))
+
+
+_RANGE_DAYS = {
+    "1w": (5, "1 Week"),
+    "1m": (21, "1 Month"),
+    "3m": (63, "3 Months"),
+    "6m": (126, "6 Months"),
+    "1y": (252, "1 Year"),
+    "all": (9999, "All Loaded"),
+}
+
+
+@app.get("/api/performance", response_model=PeriodPerformanceOut, tags=["indices"])
+def get_period_performance(
+    range: str = Query(default="1m", pattern="^(1w|1m|3m|6m|1y|all)$"),
+    db: Session = Depends(get_db),
+) -> PeriodPerformanceOut:
+    """Compounded sector return ranking (high -> low) over the selected window."""
+    target_days, label = _RANGE_DAYS[range]
+    all_dates = (
+        db.execute(
+            select(IndexCloseRow.trade_date)
+            .where(IndexCloseRow.pct_change.is_not(None))
+            .distinct()
+            .order_by(IndexCloseRow.trade_date)
+        )
+        .scalars()
+        .all()
+    )
+    if not all_dates:
+        raise HTTPException(status_code=404, detail="No historical index data loaded.")
+
+    selected = all_dates[-target_days:] if len(all_dates) > target_days else all_dates
+    start_date, end_date = selected[0], selected[-1]
+
+    rows = (
+        db.execute(
+            select(IndexCloseRow)
+            .where(
+                IndexCloseRow.trade_date.in_(selected),
+                IndexCloseRow.pct_change.is_not(None),
+            )
+            .order_by(IndexCloseRow.trade_date)
+        )
+        .scalars()
+        .all()
+    )
+
+    by_sym: dict[str, list[IndexCloseRow]] = {}
+    any_synthetic = False
+    for r in rows:
+        by_sym.setdefault(r.symbol, []).append(r)
+        if r.is_synthetic:
+            any_synthetic = True
+
+    def _cum_return(sym_rows: list[IndexCloseRow]) -> tuple[float | None, float | None, float | None]:
+        if not sym_rows:
+            return None, None, None
+        mult = 1.0
+        for r in sym_rows:
+            mult *= 1.0 + float(r.pct_change or 0.0) / 100.0
+        ret = round((mult - 1.0) * 100.0, 2)
+        return ret, sym_rows[0].close, sym_rows[-1].close
+
+    bench_ret, _, _ = _cum_return(by_sym.get(BENCHMARK_SYMBOL, []))
+
+    sectors_out: list[dict] = []
+    for idx in SECTOR_INDICES:
+        sym_rows = by_sym.get(idx.symbol, [])
+        ret, s_close, e_close = _cum_return(sym_rows)
+        rs = round(ret - bench_ret, 2) if (ret is not None and bench_ret is not None) else None
+        sectors_out.append(
+            {
+                "symbol": idx.symbol,
+                "name": idx.name,
+                "return_pct": ret,
+                "relative_strength_pp": rs,
+                "start_close": s_close,
+                "end_close": e_close,
+                "trading_days": len(sym_rows),
+            }
+        )
+
+    avail = [s for s in sectors_out if s["return_pct"] is not None]
+    unavail = [s for s in sectors_out if s["return_pct"] is None]
+    avail.sort(key=lambda s: (-s["return_pct"], s["name"]))
+    unavail.sort(key=lambda s: s["name"])
+    for i, s in enumerate(avail, start=1):
+        s["rank"] = i
+    for s in unavail:
+        s["rank"] = None
+
+    return PeriodPerformanceOut(
+        range_key=range,
+        label=label,
+        start_date=start_date,
+        end_date=end_date,
+        trading_days=len(selected),
+        benchmark_return_pct=bench_ret,
+        is_synthetic=any_synthetic,
+        sectors=[PeriodSectorOut.model_validate(s) for s in avail + unavail],
+    )
 
 
 @app.get("/api/indices/{symbol}/history", response_model=IndexHistoryOut, tags=["indices"])

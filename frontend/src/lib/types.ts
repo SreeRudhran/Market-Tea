@@ -128,3 +128,25 @@ export interface EvalResults {
   };
   note: string;
 }
+
+export interface PeriodSector {
+  rank: number | null;
+  symbol: string;
+  name: string;
+  return_pct: number | null;
+  relative_strength_pp: number | null;
+  start_close: number | null;
+  end_close: number | null;
+  trading_days: number;
+}
+
+export interface PeriodPerformance {
+  range_key: string;
+  label: string;
+  start_date: string;
+  end_date: string;
+  trading_days: number;
+  benchmark_return_pct: number | null;
+  is_synthetic: boolean;
+  sectors: PeriodSector[];
+}

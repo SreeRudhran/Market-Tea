@@ -156,6 +156,28 @@ class BacktestOut(BaseModel):
     caveats: list[str]
 
 
+class PeriodSectorOut(BaseModel):
+    rank: int | None = None
+    symbol: str
+    name: str
+    return_pct: float | None = None
+    relative_strength_pp: float | None = None
+    start_close: float | None = None
+    end_close: float | None = None
+    trading_days: int = 0
+
+
+class PeriodPerformanceOut(BaseModel):
+    range_key: str
+    label: str
+    start_date: str
+    end_date: str
+    trading_days: int
+    benchmark_return_pct: float | None = None
+    is_synthetic: bool = False
+    sectors: list[PeriodSectorOut]
+
+
 class HealthOut(BaseModel):
     status: str = "ok"
     app: str = "Market Tea"

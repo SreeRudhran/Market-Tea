@@ -1,4 +1,4 @@
-import type { BacktestResult, DailyReport, EvalResults, IndexHistory, ReportListItem } from "./types";
+import type { BacktestResult, DailyReport, EvalResults, IndexHistory, PeriodPerformance, ReportListItem } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -58,6 +58,17 @@ export async function fetchBacktest(days = 60, lookback = 20): Promise<BacktestR
 
 export async function fetchLatestEvals(): Promise<EvalResults> {
   const res = await fetch(`${API_BASE}/api/evals/latest`, { cache: "no-store" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchPeriodPerformance(range: "1w" | "1m" | "3m" | "6m" | "1y" | "all"): Promise<PeriodPerformance> {
+  const res = await fetch(`${API_BASE}/api/performance?range=${encodeURIComponent(range)}`, {
+    cache: "no-store",
+  });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || `API error (${res.status})`);
