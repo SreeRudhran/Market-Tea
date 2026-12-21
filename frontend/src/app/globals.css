@@ -3,53 +3,57 @@
 @tailwind utilities;
 
 :root {
-  --canvas: #faf9f5;
-  --surface: #ffffff;
-  --surface-soft: #f5f0e8;
-  --surface-card: #efe9de;
-  --surface-strong: #e8e0d2;
-  --hairline: #e6dfd8;
-  --hairline-soft: #ebe6df;
-  --ink: #141413;
-  --body: #3d3d3a;
-  --muted: #6c6a64;
-  --muted-soft: #8e8b82;
-  --accent: #cc785c;
-  --accent-active: #a9583e;
-  --up: #2d7a47;
-  --down: #c64545;
+  --canvas: 250 249 245;        /* #faf9f5 */
+  --surface: 255 255 255;       /* #ffffff */
+  --surface-soft: 245 240 232;  /* #f5f0e8 */
+  --surface-card: 239 233 222;  /* #efe9de */
+  --surface-strong: 232 224 210;/* #e8e0d2 */
+  --hairline: 230 223 216;      /* #e6dfd8 */
+  --hairline-soft: 235 230 223; /* #ebe6df */
+  --ink: 20 20 19;              /* #141413 */
+  --body: 61 61 58;             /* #3d3d3a */
+  --muted: 108 106 100;         /* #6c6a64 */
+  --muted-soft: 142 139 130;    /* #8e8b82 */
+  --accent: 204 120 92;         /* #cc785c */
+  --accent-active: 169 88 62;   /* #a9583e */
+  --up: 45 122 71;              /* #2d7a47 */
+  --down: 198 69 69;            /* #c64545 */
   color-scheme: light;
 }
 
 .dark {
-  --canvas: #181715;
-  --surface: #1f1e1b;
-  --surface-soft: #22201d;
-  --surface-card: #252320;
-  --surface-strong: #2e2b27;
-  --hairline: #34312c;
-  --hairline-soft: #2a2824;
-  --ink: #faf9f5;
-  --body: #dcd8d0;
-  --muted: #a09d96;
-  --muted-soft: #7f7c75;
-  --accent: #cc785c;
-  --accent-active: #dc8b70;
-  --up: #5db872;
-  --down: #e06767;
+  --canvas: 24 23 21;           /* #181715 */
+  --surface: 31 30 27;          /* #1f1e1b */
+  --surface-soft: 34 32 29;     /* #22201d */
+  --surface-card: 37 35 32;     /* #252320 */
+  --surface-strong: 46 43 39;   /* #2e2b27 */
+  --hairline: 52 49 44;         /* #34312c */
+  --hairline-soft: 42 40 36;    /* #2a2824 */
+  --ink: 250 249 245;           /* #faf9f5 */
+  --body: 220 216 208;          /* #dcd8d0 */
+  --muted: 160 157 150;         /* #a09d96 */
+  --muted-soft: 127 124 117;    /* #7f7c75 */
+  --accent: 204 120 92;         /* #cc785c */
+  --accent-active: 220 139 112; /* #dc8b70 */
+  --up: 93 184 114;             /* #5db872 */
+  --down: 224 103 103;          /* #e06767 */
   color-scheme: dark;
 }
 
 @layer base {
   html {
-    background-color: var(--canvas);
-    color: var(--body);
+    background-color: rgb(var(--canvas));
+    color: rgb(var(--body));
   }
   body {
-    @apply bg-canvas text-ink-body font-sans antialiased selection:bg-accent/20 selection:text-ink;
+    @apply bg-canvas text-ink-body font-sans antialiased;
   }
   h1, h2 {
     @apply text-ink;
+  }
+  ::selection {
+    background-color: rgb(var(--accent) / 0.22);
+    color: rgb(var(--ink));
   }
 }
 
