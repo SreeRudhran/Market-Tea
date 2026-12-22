@@ -2,8 +2,10 @@ name: Daily Market Ingestion
 
 on:
   schedule:
-    # 10:30 UTC == 16:00 IST (after NSE close), Monday-Friday
-    - cron: "30 10 * * 1-5"
+    # Off-minute slots avoid GitHub's crowded :00/:30 queue and give NSE close time to settle.
+    # 10:47 UTC == 16:17 IST, 11:17 UTC == 16:47 IST (Monday-Friday)
+    - cron: "47 10 * * 1-5"
+    - cron: "17 11 * * 1-5"
   workflow_dispatch:
     inputs:
       provider:
